@@ -38,7 +38,8 @@ const cartas = CARTAS.map((x, i) => {
   c.k = COL[c.set].id + '-' + c.id;
   const t = c.tipo.startsWith('energia-') ? 'Energía ' + TIPO[c.tipo.slice(8)] : TIPO[c.tipo];
   c.tipoNom = t;
-  c.texto = ' ' + llano([c.nom, c.es, c.num, c.num.replace(/^0+/, ''), t, c.ilus, RAREZA[c.rareza][0], RAREZA[c.rareza][1]].join(' '));
+  if (c.rareza === 'pik') c.serie = +c.id - 22; // los Pikachu traen además su propio conteo: 08/30
+  c.texto = ' ' + llano([c.nom, c.es, c.num, c.num.replace(/^0+/, ''), c.serie ? `${String(c.serie).padStart(2, '0')}/30 ${c.serie}/30` : '', t, c.ilus, RAREZA[c.rareza][0], RAREZA[c.rareza][1]].join(' '));
   return c;
 });
 const porClave = new Map(cartas.map(c => [c.k, c]));
@@ -280,7 +281,8 @@ function mide() {
   while (o && o !== $('visor')) { x += o.offsetLeft; y += o.offsetTop; o = o.offsetParent; }
   visor.caja = { x: p.left + x + w / 2, y: p.top + y + h / 2 - $('visor').scrollTop, width: w, height: h };
   if (visor.brillo) visor.brillo.medida(w, h);
-  $('v-carta').firstElementChild.classList.toggle('plano', !visor.brillo && acabadoDe(visor.c) !== 'nada');
+  const cara = $('v-carta').firstElementChild, foil = acabadoDe(visor.c) !== 'nada';
+  cara.classList.toggle('plano', foil && !visor.brillo); cara.classList.toggle('brilla', foil && !!visor.brillo);
 }
 addEventListener('resize', () => { if ($('visor').open) mide(); });
 $('visor').addEventListener('scroll', () => { if ($('visor').open) mide(); }, { passive: true });
@@ -369,8 +371,8 @@ function halla(txt, col) {
   const t = txt.trim(); let m;
   if (!t) return [];
   if ((m = t.match(/^([rgb])(\s*\/?\s*rgb)?$/i))) return [porClave.get('30-' + m[1].toUpperCase())];
-  if ((m = t.match(/^(\d{1,3})\s*[/\-. *,]\s*(\d{2,3})$/))) return cartas.filter(c => { const p = c.num.split('/'); return +p[0] === +m[1] && +p[1] === +m[2]; });
-  if (/^\d{1,3}$/.test(t)) return deCol[col].filter(c => parseInt(c.num, 10) === +t);
+  if ((m = t.match(/^(\d{1,3})\s*[/\-. *,]\s*(\d{2,3})$/))) return cartas.filter(c => { const p = c.num.split('/'); return (+p[0] === +m[1] && +p[1] === +m[2]) || (+m[2] === 30 && c.serie === +m[1]); });
+  if (/^\d{1,3}$/.test(t)) return [...deCol[col].filter(c => parseInt(c.num, 10) === +t), ...deCol[col].filter(c => c.serie === +t)];
   const p = llano(t).split(' ').filter(Boolean), en = l => l.filter(c => pasa(c, p));
   return p.length ? [...en(deCol[col]), ...en(cartas.filter(c => c.set !== col))].slice(0, 24) : [];
 }
@@ -431,7 +433,8 @@ $('a-hoy').onclick = e => {
   const b = e.target.closest('.ver'); if (b) { const c = porClave.get(b.dataset.k); abreVisor(c, [c], b); return; }
   if (e.target.closest('[data-ultima]')) { const c = porClave.get(E.hoy.lista[E.hoy.lista.length - 1]); if (c && de(c).n) { salio(c, de(c).n - 1); avisa(`Quitaste ${c.nom}`); } else { E.hoy.lista.pop(); guarda(); pintaHoy(); } }
 };
-$('visor').addEventListener('close', () => { if ($('alta').open) setTimeout(() => $('a-num').focus(), 0); });
+// Al volver de ver la carta, el número queda listo para la siguiente (soltar y tomar el campo hace que sí reciba el teclado)
+$('visor').addEventListener('close', () => { if ($('alta').open) setTimeout(() => { $('a-num').blur(); $('a-num').focus(); }, 60); });
 
 /* ---------- Ajustes, respaldo y lista ---------- */
 $('b-ajustes').onclick = () => { pintaAjustes(); $('ajustes').showModal(); };
@@ -469,9 +472,12 @@ for (const d of document.querySelectorAll('dialog')) d.addEventListener('close',
 
 /* ---------- Liga con cartas por marcar: #tengo=cri-122,cri-090 ---------- */
 function propone() {
+  const una = location.hash.match(/^#carta=([\w-]+)$/), c1 = una && porClave.get(una[1]); // liga directa a una carta
+  if (c1) { history.replaceState(null, '', location.pathname + location.search); cambiaCol(c1.set); abreVisor(c1, visibles.includes(c1) ? visibles : [c1]); return; }
   const m = location.hash.match(/^#tengo=([\w,-]+)$/); if (!m) return;
   history.replaceState(null, '', location.pathname + location.search);
   const l = m[1].split(',').map(k => porClave.get(k)).filter(c => c && !de(c).n); if (!l.length) return;
+  document.querySelector('.propuesta')?.remove();
   const p = document.createElement('section'); p.className = 'propuesta';
   p.innerHTML = `<p><b>¿Marco ${plural(l.length, 'esta carta', 'estas ' + l.length + ' cartas')} como que ya te ${plural(l.length, 'salió', 'salieron')}?</b> ${esc(l.map(c => `${c.nom} ${c.num}`).join(', '))}.</p><div><button class="boton" type="button">Sí, márcalas</button><button class="linea" type="button">Ahora no</button></div>`;
   const [si, no] = p.querySelectorAll('button');
@@ -491,7 +497,7 @@ function cambiaDueno(uid) {
 /* ---------- Arranque ---------- */
 function toma(x) { if (x && x.v === 1) { E = { ...vacio(), ...x, cartas: limpia(x.cartas) }; if (!E.hoy || !Array.isArray(E.hoy.lista)) E.hoy = { dia: '', lista: [] }; } }
 toma(leeLS(LLAVE));
-pinta(); pintaGiro(); propone();
+pinta(); pintaGiro(); propone(); addEventListener('hashchange', propone);
 gemela.lee().then(x => { if (!x || x.v !== 1) return; if (!E.dueno) E.dueno = x.dueno || ''; const n = junta(x.cartas); if (n.length) { guarda(); pinta(); } });
 addEventListener('storage', e => { if (e.key === LLAVE && e.newValue) { toma(leeLS(LLAVE)); pinta(); } });
 addEventListener('hashchange', propone);

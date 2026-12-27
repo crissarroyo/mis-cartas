@@ -22,7 +22,7 @@ vec2 h2(vec2 p){ vec3 a=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); a+=dot(a,a.y
 float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y); }
 float fb(vec2 p){ float s=0.,a=.5; for(int i=0;i<4;i++){ s+=a*vn(p); p=p*2.03+17.7; a*=.5; } return s; }
-vec3 arco(float t){ return .5+.5*cos(6.28318*(t+vec3(0.,.33,.67))); }
+vec3 arco(float t){ vec3 c=.5+.5*cos(6.28318*(t+vec3(0.,.33,.67))); return c*c*(1.7-.7*c); }
 
 // Escarcha: cada grano mira hacia un lado y solo prende cuando la luz le llega de frente
 float escarcha(vec2 q, float esc, float dens, float agudo){
@@ -79,27 +79,27 @@ void main(){
     float b=a*2.1+w+uT.x*.95+uT.y*.7;
     float ban=smoothstep(.25,1.,.5+.5*sin(a*10.5+uT.x*5.2+uT.y*3.4+w*2.));
     float hilo=.62+.38*sin(a*310.);
-    c=arco(b)*(.14+.58*ban)*hilo*lim;
+    c=arco(b)*(.2+.8*ban)*hilo*lim;
     c+=escarcha(q,26.,.16,4.)*.8*lim;
   } else if(uK==4){
     float n=fb(q*1.7+3.), y=q.y*1.+n*.32;
     float hilo=.5+.5*sin(y*420.), ang=atan(.32*(fb(q*1.7+vec2(.02,0.)+3.)-n)/.02,1.);
     float re=surco(ang,q,2.2);
-    c=arco(q.x*.9+n*1.3+uT.x*.8+uT.y*.6)*(.17+.8*re)*(.55+.45*hilo)*lim;
+    c=arco(q.x*.9+n*1.3+uT.x*.8+uT.y*.6)*(.24+.95*re)*(.6+.4*hilo)*lim;
     c+=escarcha(q,30.,.2,4.5)*.75*lim;
   } else if(uK==5){
     float n=fb(q*1.3+11.);
     float vel=smoothstep(.2,1.,.5+.5*sin((q.x*.7+q.y*.5+n*.5)*6.+uT.x*4.6+uT.y*3.2));
-    float tela=.8+.2*sin(q.x*520.)*sin(q.y*520.);
-    c=arco((q.x*.6+q.y*.45)+n*.7+uT.x*.6+uT.y*.45)*(.11+.42*vel)*tela*lim;
+    float tela=.92+.08*sin(q.x*520.)*sin(q.y*520.);
+    c=arco((q.x*.6+q.y*.45)+n*.7+uT.x*.6+uT.y*.45)*(.2+.62*vel)*tela*lim;
     c+=escarcha(q,24.,.12,4.5)*.7;
   } else if(uK==6){
     float e=.012, n=fb(q*2.1+5.), nx=fb((q+vec2(e,0.))*2.1+5.), ny=fb((q+vec2(0.,e))*2.1+5.);
     float ang=atan(ny-n,nx-n)+1.5708;
     float lin=abs(fract(n*17.)-.5)*2., cur=smoothstep(.35,.95,lin);
     float re=surco(ang,q,2.6);
-    c=arco(n*2.2+dot(q,vec2(.5,.4))+uT.x*.9+uT.y*.65)*(.10+.85*re*cur)*lim;
-    c+=arco(q.y*.9-q.x*.5+uT.y*.8)*.13*foco;
+    c=arco(n*2.2+dot(q,vec2(.5,.4))+uT.x*.9+uT.y*.65)*(.2+1.05*re*cur)*lim;
+    c+=arco(q.y*.9-q.x*.5+uT.y*.8)*.24*foco;
     c+=(escarcha(q,32.,.34,3.6)*.9+escarcha(q+3.7,17.,.12,3.4)*1.1);
   } else if(uK==7){
     vec2 z=q-vec2(0.,-.06); float r=length(z), a=atan(z.y,z.x);
@@ -125,8 +125,8 @@ void main(){
     float zz=abs(fract(q.x*7.)-.5)*.2, y=q.y+zz, k=floor(y*17.), f=fract(y*17.);
     float al=pow(.5+.5*cos(6.28318*(k*.23+uT.x*.8+uT.y*.9)),3.);
     float tr=smoothstep(0.,.08,f)*smoothstep(.62,.5,f);
-    c=mix(vec3(1.,.82,.2),arco(k*.17+q.x+uT.x*.7),.6)*tr*al*.4*lim;
-    c+=arco(q.y+q.x*.6+uT.y*.7)*.12*foco+escarcha(q,28.,.24,4.)*.85;
+    c=mix(vec3(1.,.82,.2),arco(k*.17+q.x+uT.x*.7),.6)*tr*al*.3*lim;
+    c+=arco(q.y+q.x*.6+uT.y*.7+uT.x*.4)*.3*foco+escarcha(q,28.,.24,4.)*.85;
   } else if(uK==11){
     c=cosmos(q*.8+2.)*.75*lim+arco(dot(q,vec2(.6,.8))*1.3+uT.x*.6+uT.y*.6)*.2*foco;
     vec2 b=min(v,1.-v)*vec2(1.,1.397); float marco=smoothstep(.052,.044,min(b.x,b.y));
@@ -138,7 +138,7 @@ void main(){
     c=arco(r*2.4+uT.x*.8+uT.y*.6)*(.1+.45*aro)*lim+escarcha(q,26.,.2,4.)*.8;
   }
   // Reflejo de plástico, común a todas
-  c+=vec3(1.)*(punto*.16+foco*.05)*(.5+.5*inc);
+  c+=vec3(1.)*(uK==0?punto*.2+foco*.08:punto*.10+foco*.05)*(.5+.5*inc);
   // Estallido al marcarla como obtenida
   if(uEst>0.){
     float r=length(q), an=exp(-pow((r-uEst*1.25)*7.,2.)), ap=1.-uEst;
