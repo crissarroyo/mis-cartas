@@ -6,7 +6,7 @@ window.nube = (() => {
   const CFG = { apiKey: 'AIzaSyDMAZbLlMrwwygPI-2m6fszxyJlyniF3zY', authDomain: 'mis-cartas-tcg.firebaseapp.com', projectId: 'mis-cartas-tcg', appId: '1:858897879188:web:dfe5c293a1a45bed522481' };
   const CDN = 'https://www.gstatic.com/firebasejs/10.14.1/', RECUERDA = 'mis-cartas-nube';
   const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-  let auth = null, db = null, yo = null, listo = null, corta = null, subeT = 0, subiendo = false, error = '', aldia = false;
+  let auth = null, db = null, yo = null, listo = null, corta = null, subeT = 0, subiendo = false, error = '', aldia = false, viva = false;
   const pend = new Set();
   const ahora = () => firebase.firestore.FieldValue.serverTimestamp();
   const trae = u => new Promise((si, no) => { const s = document.createElement('script'); s.src = CDN + u; s.onload = si; s.onerror = () => no({ code: 'network' }); document.head.append(s); });
@@ -37,7 +37,7 @@ window.nube = (() => {
 
   function escucha() {
     if (corta) { corta(); corta = null; }
-    clearTimeout(subeT); pend.clear(); aldia = false; error = '';
+    clearTimeout(subeT); pend.clear(); aldia = viva = false; error = '';
     if (!claveSerie() && !yo) { pintaTodo(); return; }
     if (!db) { prepara().then(() => { if (!corta) escucha(); }, e => { error = explica(e); pintaTodo(); }); pintaTodo(); return; }
     const doc = activa(), id = E.dueno; if (!doc) { pintaTodo(); return; }
@@ -52,7 +52,7 @@ window.nube = (() => {
         abreSerie(x.serie); avisa('Se abrió tu colección compartida'); return;
       }
       if (real) {
-        primera = false; const f = faltan(remoto);
+        primera = false; viva = true; const f = faltan(remoto);
         if (f.length && !s.metadata.hasPendingWrites) sube(...f); else if (!f.length) { aldia = true; error = ''; }
       }
       pintaTodo();
@@ -99,7 +99,7 @@ window.nube = (() => {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && pend.size) { clearTimeout(subeT); manda(); } });
   function pintaTodo() {
     $('donde').textContent = claveSerie()
-      ? error ? 'Compartida, pendiente de subir' : aldia ? 'Colección compartida' : 'Colección compartida, conectando…'
+      ? error ? 'Compartida, pendiente de subir' : aldia ? 'Colección compartida' : viva ? 'Colección compartida, guardando…' : 'Colección compartida, conectando…'
       : !yo ? 'Se guarda en este aparato' : error ? 'Guardado aquí, pendiente en tu cuenta' : aldia ? 'Guardado en tu cuenta de Google' : 'Guardando en tu cuenta…';
     if ($('ajustes').open) pintaPanel();
   }

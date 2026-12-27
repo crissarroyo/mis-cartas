@@ -446,11 +446,13 @@ $('visor').addEventListener('close', () => { if ($('alta').open) setTimeout(() =
 
 /* ---------- Ajustes, respaldo y lista ---------- */
 $('b-ajustes').onclick = () => { pintaAjustes(); $('ajustes').showModal(); };
-function pintaAjustes() {
-  $('j-atenua').checked = ui.atenua;
+function pintaPie() {
   const l = cartas.filter(c => de(c).n), b = cartas.filter(c => de(c).b);
   $('j-pie').textContent = `${enSerie() ? 'Llevan' : 'Llevas'} ${l.length} ${plural(l.length, 'carta distinta', 'cartas distintas')} y ${enSerie() ? 'buscan' : 'buscas'} ${b.length}.`;
-  pintaFilaSerie();
+}
+function pintaAjustes() {
+  $('j-atenua').checked = ui.atenua;
+  pintaPie(); pintaFilaSerie();
   if (window.nube) nube.pinta();
 }
 $('j-atenua').onchange = e => { ui.atenua = e.target.checked; guardaUI(); document.body.classList.toggle('atenua', ui.atenua); };
@@ -574,6 +576,7 @@ function recibe(otras, envivo) {
   const nuevas = junta(l); if (!nuevas.length) return l;
   guarda();
   if (nuevas.length > 12) pinta(); else { nuevas.forEach(k => refresca(porClave.get(k))); pintaBanda(); pintaFiltros(); }
+  if ($('ajustes').open) pintaPie();
   const s = envivo ? nuevas.filter(k => E.cartas[k].n > antes[k]) : [];
   if (s.length) {
     const c = porClave.get(s[0]);
