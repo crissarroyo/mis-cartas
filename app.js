@@ -1,6 +1,6 @@
 'use strict';
 // Catálogo de cartas: buscar, apartar las que busco y marcar las que ya salieron.
-// Todo se guarda en el aparato al instante; si hay sesión de Google, también en la cuenta (nube.js).
+// Todo se guarda en el aparato al instante; con cuenta de Google o en una colección compartida, también en la nube (nube.js).
 
 const COL = [
   { id: '30', nom: '30 aniversario', carpeta: '30th', den: '/128', color: '#ffd400' },
@@ -47,7 +47,9 @@ const deCol = COL.map((_, s) => cartas.filter(c => c.set === s));
 
 /* ---------- Guardado en el aparato ---------- */
 const LLAVE = 'mis-cartas-v1', LLAVE_UI = 'mis-cartas-ui';
-const vacio = () => ({ v: 1, dueno: '', cartas: {}, hoy: { dia: '', lista: [] } });
+// dueno: '' (la de este aparato), la cuenta de Google o 'serie:clave' (una compartida)
+const vacio = () => ({ v: 1, dueno: '', cartas: {} });
+const claveSerie = () => E.dueno.startsWith('serie:') ? E.dueno.slice(6) : '', enSerie = () => !!claveSerie();
 let E = vacio();
 const leeLS = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
 const ponLS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
@@ -62,8 +64,9 @@ function limpia(x) { // solo entra lo que tiene la forma correcta
   if (x && typeof x === 'object') for (const k in x) {
     const d = x[k];
     if (porClave.has(k) && d && typeof d === 'object') {
-      r[k] = { b: d.b ? 1 : 0, n: Math.min(999, Math.max(0, d.n | 0)), t: Number.isFinite(d.t) ? d.t : 1 };
+      r[k] = { b: d.b ? 1 : 0, n: Math.min(999, Math.max(0, d.n | 0)), t: Number.isFinite(d.t) && d.t < 9e15 ? d.t : 1 };
       if (d.x > 0) r[k].x = Math.min(999, d.x | 0); // cuántas ya se exportaron a Collectr
+      if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(d.d)) { r[k].d = d.d; r[k].h = Math.min(999, Math.max(0, d.h | 0)); } // cuántas salieron ese día
     }
   }
   return r;
@@ -73,7 +76,7 @@ function junta(otras) {
   const nuevas = [];
   for (const [k, d] of Object.entries(limpia(otras))) {
     const a = E.cartas[k];
-    if (!a || d.t > a.t) { if (!a || a.b !== d.b || a.n !== d.n) nuevas.push(k); E.cartas[k] = d; }
+    if (!a || d.t > a.t) { if (!a || ['b', 'n', 'x', 'd', 'h'].some(p => (a[p] || 0) !== (d[p] || 0))) nuevas.push(k); E.cartas[k] = d; }
   }
   return nuevas;
 }
@@ -83,18 +86,18 @@ function guarda() {
   clearTimeout(guardaT); guardaT = setTimeout(() => gemela.pon(E), 250);
 }
 const de = c => E.cartas[c.k] || { b: 0, n: 0, t: 0 };
+// La hora de cada marca nunca va para atrás: si un celular trae el reloj adelantado, el otro de todos modos puede corregirla
+const cuando = c => Math.max(Date.now(), de(c).t + 1);
 let pidioPersistir = false;
 function cambia(c, d) {
-  E.cartas[c.k] = { ...de(c), ...d, t: Date.now() };
+  E.cartas[c.k] = { ...de(c), ...d, t: cuando(c) };
   guarda(); refresca(c); pintaBanda(); pintaFiltros();
   if (window.nube) nube.sube(c.k);
   if (!pidioPersistir) { pidioPersistir = true; try { navigator.storage?.persist?.(); } catch (e) { /* opcional */ } }
 }
 const hoyEs = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
-function anotaHoy(c, quita) {
-  if (E.hoy.dia !== hoyEs()) E.hoy = { dia: hoyEs(), lista: [] };
-  if (quita) { const i = E.hoy.lista.lastIndexOf(c.k); if (i >= 0) E.hoy.lista.splice(i, 1); } else E.hoy.lista.push(c.k);
-}
+const mias = []; // las que marqué yo desde que abrí la página, para deshacer solo lo mío
+const quitaMia = k => { const i = mias.lastIndexOf(k); if (i >= 0) mias.splice(i, 1); };
 
 /* ---------- Acciones ---------- */
 function busco(c) {
@@ -103,10 +106,10 @@ function busco(c) {
   avisa(b ? `Apartaste ${c.nom}` : `Quitaste ${c.nom} de las que buscas`, () => cambia(c, { b: b ? 0 : 1 }));
 }
 function salio(c, n) { // n: cuántas tienes ahora
-  const antes = de(c).n;
-  if (n > antes) anotaHoy(c); else anotaHoy(c, true);
-  cambia(c, { n });
-  return () => { if (n > antes) anotaHoy(c, true); else anotaHoy(c); cambia(c, { n: antes }); };
+  const a = de(c), dia = hoyEs(), h = a.d === dia ? a.h || 0 : 0;
+  if (n > a.n) mias.push(c.k); else quitaMia(c.k);
+  cambia(c, { n, d: dia, h: Math.max(0, h + n - a.n) });
+  return () => { if (n > a.n) quitaMia(c.k); cambia(c, { n: a.n, d: a.d || dia, h: a.d ? a.h || 0 : 0 }); };
 }
 function palomea(c) {
   const n = de(c).n, deshace = salio(c, n ? 0 : 1);
@@ -161,8 +164,8 @@ const ui = Object.assign({ col: 0, estado: 'todas', rarezas: [], orden: 'num', a
 if (!COL[ui.col]) ui.col = 0;
 const guardaUI = () => ponLS(LLAVE_UI, ui);
 const ESTADOS = [
-  ['todas', 'Todas', () => true], ['busco', 'Las que busco', d => d.b], ['tengo', 'Ya me salieron', d => d.n > 0],
-  ['faltan', 'Me faltan', d => !d.n], ['repetidas', 'Repetidas', d => d.n > 1]
+  ['todas', 'Todas', () => true], ['busco', 'Las que busco', d => d.b, 'Las que buscamos'], ['tengo', 'Ya me salieron', d => d.n > 0, 'Ya nos salieron'],
+  ['faltan', 'Me faltan', d => !d.n, 'Nos faltan'], ['repetidas', 'Repetidas', d => d.n > 1]
 ];
 const pasa = (c, partes) => partes.every(p => c.texto.includes(' ' + p));
 let visibles = [];
@@ -210,15 +213,16 @@ function pintaNota() {
   }
 }
 function pintaBanda() {
+  const nombre = enSerie() ? 'Nuestras cartas' : 'Mis cartas'; document.querySelector('h1').textContent = nombre; document.title = nombre + ' Pokémon';
   const l = deCol[ui.col], t = l.filter(c => de(c).n), falta = l.length - t.length;
   $('tengo').textContent = t.length; $('deTotal').textContent = `de ${l.length}`;
   $('barra').style.width = (t.length / l.length * 100) + '%';
   const vale = t.reduce((s, c) => s + c.usd * de(c).n, 0);
-  $('resumen').textContent = !t.length ? 'Marca las que ya te salieron y aquí ves tu avance.' : !falta ? `Colección completa. Vale ≈ ${pesos(vale)}.` : `Te faltan ${falta}. Lo que tienes vale ≈ ${pesos(vale)}.`;
+  $('resumen').textContent = !t.length ? (enSerie() ? 'Marquen las que ya salieron y aquí ven su avance.' : 'Marca las que ya te salieron y aquí ves tu avance.') : !falta ? `Colección completa. Vale ≈ ${pesos(vale)}.` : enSerie() ? `Les faltan ${falta}. Lo que tienen vale ≈ ${pesos(vale)}.` : `Te faltan ${falta}. Lo que tienes vale ≈ ${pesos(vale)}.`;
 }
 function pintaFiltros() {
   const l = deCol[ui.col];
-  $('estados').innerHTML = ESTADOS.map(([k, n, f]) => `<button type="button" data-estado="${k}" aria-pressed="${ui.estado === k}">${n}<small>${l.filter(c => f(de(c))).length}</small></button>`).join('');
+  $('estados').innerHTML = ESTADOS.map(([k, n, f, dos]) => `<button type="button" data-estado="${k}" aria-pressed="${ui.estado === k}">${enSerie() && dos || n}<small>${l.filter(c => f(de(c))).length}</small></button>`).join('');
   const hay = [...new Set(l.map(c => c.rareza))].sort((a, b) => RAREZA[b][2] - RAREZA[a][2]);
   $('rarezas').innerHTML = hay.map(r => { const g = l.filter(c => c.rareza === r), t = g.filter(c => de(c).n).length; return `<button type="button" data-rareza="${r}" aria-pressed="${ui.rarezas.includes(r)}" aria-label="${RAREZA[r][1]}, ${t} de ${g.length}">${RAREZA[r][0]}<small>${t}/${g.length}</small></button>`; }).join('');
 }
@@ -318,7 +322,7 @@ function pintaMarcasVisor() {
   $('v-busco').setAttribute('aria-pressed', !!d.b);
   $('v-busco').lastElementChild.textContent = d.b ? 'La buscas' : 'La busco';
   $('v-salio').hidden = d.n > 0; $('v-cuenta').hidden = !d.n;
-  $('v-n').textContent = `Tienes ${d.n}`;
+  $('v-n').textContent = `${enSerie() ? 'Tienen' : 'Tienes'} ${d.n}`;
 }
 function mueve(d) { const l = visor.lista, i = l.indexOf(visor.c); if (l.length > 1) { const c = l[(i + d + l.length) % l.length], e = celdas.get(c.k); ponCarta(c, e && e.querySelector('img')); } }
 $('v-ant').onclick = () => mueve(-1); $('v-sig').onclick = () => mueve(1);
@@ -402,7 +406,7 @@ function pintaHallada() {
     if (alta.grupo) { r.innerHTML = '<div class="otras"><p>Toca la que te salió.</p><div class="reja" style="padding:0;gap:10px"></div></div>'; r.querySelector('.reja').append(...alta.res.map(x => boton(x))); }
     return;
   }
-  const d = de(c), marcaTxt = d.b && !d.n ? 'La estabas buscando' : d.n ? `Ya tienes ${d.n}` : 'Nueva para ti';
+  const d = de(c), dos = enSerie(), marcaTxt = d.b && !d.n ? (dos ? 'La estaban buscando' : 'La estabas buscando') : d.n ? `Ya ${dos ? 'tienen' : 'tienes'} ${d.n}` : dos ? 'Todavía no la tienen' : 'Nueva para ti';
   if (halladaDe !== c) {
     halladaDe = c;
     r.innerHTML = `<div class="hallada"><div class="h-img"></div><div><h3>${esc(c.nom)}</h3><p>${esc(c.num)}, ${esc(RAREZA[c.rareza][1].toLowerCase().replace('(sir)', '(SIR)').replace('rgb', 'RGB').replace('pikachu', 'Pikachu'))}</p><p>≈ ${pesos(c.usd)}${c.ilus ? `. Ilustra ${esc(c.ilus)}` : ''}</p><span class="marca"></span><button class="boton" type="submit">${ico('palomita')}Me salió</button></div></div>`;
@@ -412,12 +416,13 @@ function pintaHallada() {
   }
   const m = r.querySelector('.marca'); m.textContent = marcaTxt; m.classList.toggle('si', !!d.b && !d.n);
 }
+const deHoy = () => cartas.filter(c => de(c).d === hoyEs() && de(c).h > 0).sort((a, b) => de(a).t - de(b).t).flatMap(c => Array(de(c).h).fill(c));
 function pintaHoy() {
-  const l = E.hoy.dia === hoyEs() ? E.hoy.lista.map(k => porClave.get(k)).filter(Boolean) : [], h = $('a-hoy');
+  const l = deHoy(), h = $('a-hoy');
   h.hidden = !l.length; if (!l.length) { h.dataset.n = ''; return; }
   if (h.dataset.n === l.map(c => c.i).join()) return;
   h.dataset.n = l.map(c => c.i).join();
-  h.innerHTML = `<h3>Hoy llevas ${l.length} ${plural(l.length, 'carta', 'cartas')}, ≈ ${pesos(l.reduce((s, c) => s + c.usd, 0))}</h3><div class="tira"></div><button type="button" class="linea" data-ultima>Deshacer la última</button>`;
+  h.innerHTML = `<h3>Hoy ${enSerie() ? 'llevan' : 'llevas'} ${l.length} ${plural(l.length, 'carta', 'cartas')}, ≈ ${pesos(l.reduce((s, c) => s + c.usd, 0))}</h3><div class="tira"></div>${mias.length || !enSerie() ? '<button type="button" class="linea" data-ultima>Deshacer la última</button>' : ''}`;
   h.querySelector('.tira').append(...l.slice(-14).reverse().map(c => boton(c)));
 }
 $('b-alta').onclick = abreAlta;
@@ -434,7 +439,7 @@ $('a-form').onsubmit = e => {
 };
 $('a-hoy').onclick = e => {
   const b = e.target.closest('.ver'); if (b) { const c = porClave.get(b.dataset.k); abreVisor(c, [c], b); return; }
-  if (e.target.closest('[data-ultima]')) { const c = porClave.get(E.hoy.lista[E.hoy.lista.length - 1]); if (c && de(c).n) { salio(c, de(c).n - 1); avisa(`Quitaste ${c.nom}`); } else { E.hoy.lista.pop(); guarda(); pintaHoy(); } }
+  if (e.target.closest('[data-ultima]')) { const c = porClave.get(mias[mias.length - 1]) || deHoy().pop(); if (c && de(c).n) { salio(c, de(c).n - 1); avisa(`Quitaste ${c.nom}`); } }
 };
 // Al volver de ver la carta, el número queda listo para la siguiente (soltar y tomar el campo hace que sí reciba el teclado)
 $('visor').addEventListener('close', () => { if ($('alta').open) setTimeout(() => { $('a-num').blur(); $('a-num').focus(); }, 60); });
@@ -444,7 +449,8 @@ $('b-ajustes').onclick = () => { pintaAjustes(); $('ajustes').showModal(); };
 function pintaAjustes() {
   $('j-atenua').checked = ui.atenua;
   const l = cartas.filter(c => de(c).n), b = cartas.filter(c => de(c).b);
-  $('j-pie').textContent = `Llevas ${l.length} ${plural(l.length, 'carta distinta', 'cartas distintas')} y buscas ${b.length}.`;
+  $('j-pie').textContent = `${enSerie() ? 'Llevan' : 'Llevas'} ${l.length} ${plural(l.length, 'carta distinta', 'cartas distintas')} y ${enSerie() ? 'buscan' : 'buscas'} ${b.length}.`;
+  pintaFilaSerie();
   if (window.nube) nube.pinta();
 }
 $('j-atenua').onchange = e => { ui.atenua = e.target.checked; guardaUI(); document.body.classList.toggle('atenua', ui.atenua); };
@@ -493,7 +499,7 @@ function pintaExporta() {
   const todo = $('x-todo').checked, lista = porExportar(todo), n = lista.reduce((a, [, k]) => a + k, 0), ya = cartas.some(c => de(c).x);
   $('x-otra').hidden = !ya; $('x-crea').disabled = !n;
   $('x-cuantas').textContent = n ? `${n} ${plural(n, 'carta', 'cartas')}${ya && !todo ? plural(n, ' nueva', ' nuevas') : ''} por exportar`
-    : ya ? 'Ya exportaste todas las que tienes' : 'Primero marca las que ya te salieron';
+    : ya ? 'Ya se exportaron todas' : 'Primero marca las que ya te salieron';
 }
 $('j-collectr').onclick = () => { $('x-todo').checked = false; pintaExporta(); $('exporta').showModal(); };
 $('x-todo').onchange = pintaExporta;
@@ -501,8 +507,7 @@ $('x-copia').onclick = async () => { try { await navigator.clipboard.writeText(C
 $('x-crea').onclick = async () => {
   const lista = porExportar($('x-todo').checked), nombre = `mis-cartas-collectr-${hoyEs()}.csv`, f = new File([csvCollectr(lista)], nombre, { type: 'text/csv' });
   if (!lista.length || !await comparte({ files: [f] }, () => descarga(f, nombre))) return;
-  const t = Date.now();
-  for (const [c] of lista) E.cartas[c.k] = { ...de(c), x: de(c).n, t };
+  for (const [c] of lista) E.cartas[c.k] = { ...de(c), x: de(c).n, t: cuando(c) };
   guarda(); if (window.nube) nube.sube(...lista.map(([c]) => c.k));
   $('x-todo').checked = false; pintaExporta(); avisa(`Archivo listo. Mándalo a ${COLLECTR}`);
 };
@@ -521,23 +526,116 @@ function propone() {
   const p = document.createElement('section'); p.className = 'propuesta';
   p.innerHTML = `<p><b>¿Marco ${plural(l.length, 'esta carta', 'estas ' + l.length + ' cartas')} como que ya te ${plural(l.length, 'salió', 'salieron')}?</b> ${esc(l.map(c => `${c.nom} ${c.num}`).join(', '))}.</p><div><button class="boton" type="button">Sí, márcalas</button><button class="linea" type="button">Ahora no</button></div>`;
   const [si, no] = p.querySelectorAll('button');
-  si.onclick = () => { for (const c of l) { E.cartas[c.k] = { ...de(c), n: 1, t: Date.now() }; } guarda(); if (window.nube) nube.sube(...l.map(c => c.k)); p.remove(); cambiaCol(l[0].set); avisa(plural(l.length, 'Carta marcada', `${l.length} cartas marcadas`)); };
+  si.onclick = () => { for (const c of l) { E.cartas[c.k] = { ...de(c), n: 1, t: cuando(c) }; } guarda(); if (window.nube) nube.sube(...l.map(c => c.k)); p.remove(); cambiaCol(l[0].set); avisa(plural(l.length, 'Carta marcada', `${l.length} cartas marcadas`)); };
   no.onclick = () => p.remove();
   document.querySelector('.tope').after(p);
 }
 
-// Otra cuenta de Google en el mismo aparato: cada una conserva lo suyo, no se mezclan
-function cambiaDueno(uid) {
-  if (E.dueno && E.dueno !== uid) {
-    ponLS('mis-cartas-de-' + E.dueno, E); E = vacio(); toma(leeLS('mis-cartas-de-' + uid));
+/* ---------- Colecciones: la del aparato, la de la cuenta y las compartidas ---------- */
+// Cada una se guarda en su propio cajón y nunca se mezclan solas
+const cajon = id => 'mis-cartas-de-' + (id || 'local');
+function cambiaA(id, copia) {
+  if (E.dueno === id) return;
+  const antes = E; ponLS(cajon(antes.dueno), antes);
+  E = vacio(); toma(leeLS(cajon(id))); E.dueno = id; mias.length = 0;
+  if (copia) junta(antes.cartas);
+  guarda(); pinta();
+}
+// La primera cuenta que entra se queda con lo marcado en el aparato; otra distinta abre lo suyo
+function cambiaDueno(uid) { if (E.dueno) cambiaA(uid); else { E.dueno = uid; guarda(); pinta(); } }
+
+const esClave = x => typeof x === 'string' && /^[A-Za-z0-9]{22}$/.test(x);
+const ligaDe = clave => location.origin + location.pathname + '?c=' + clave;
+function abreSerie(clave, copia) { // copia: llevar a la compartida lo que ya estaba marcado aquí
+  const vuelve = enSerie() ? E.vuelve || '' : E.dueno;
+  if (claveSerie() !== clave) { cambiaA('serie:' + clave, copia); E.vuelve = vuelve; if (copia) E.vista = 1; guarda(); }
+  history.replaceState(null, '', location.pathname + '?c=' + clave + location.hash); // la dirección siempre trae la clave: sirve para el ícono
+  if (window.nube) nube.escucha();
+  saluda();
+}
+function salSerie(copia) {
+  const serie = E.dueno, vuelve = E.vuelve || '', destino = (window.nube && nube.cuenta()) || vuelve;
+  cambiaA(destino, copia); E.salida = serie.slice(6); guarda(); localStorage.removeItem(cajon(serie));
+  if (destino && !vuelve) { const l = leeLS(cajon('')); if (l) { junta(l.cartas); localStorage.removeItem(cajon('')); guarda(); pinta(); } }
+  history.replaceState(null, '', location.pathname + location.hash);
+  document.querySelector('.propuesta')?.remove();
+}
+function saluda() { // la primera vez que alguien abre una liga
+  if (!enSerie() || E.vista) return;
+  document.querySelector('.propuesta')?.remove();
+  const p = document.createElement('section'); p.className = 'propuesta';
+  p.innerHTML = '<p><b>Esta colección es compartida.</b> Lo que marques aquí lo ven todos los que tienen la liga, y tú ves lo que marquen los demás.</p><div><button class="boton" type="button">Entendido</button></div>';
+  p.querySelector('button').onclick = () => { E.vista = 1; guarda(); p.remove(); };
+  document.querySelector('.tope').after(p);
+}
+// Llega algo de la nube: se junta, se pinta solo lo que cambió y, si es en vivo, se avisa lo que marcó la otra persona
+function recibe(otras, envivo) {
+  const l = limpia(otras), antes = {}; for (const k in l) antes[k] = (E.cartas[k] || {}).n || 0;
+  const nuevas = junta(l); if (!nuevas.length) return l;
+  guarda();
+  if (nuevas.length > 12) pinta(); else { nuevas.forEach(k => refresca(porClave.get(k))); pintaBanda(); pintaFiltros(); }
+  const s = envivo ? nuevas.filter(k => E.cartas[k].n > antes[k]) : [];
+  if (s.length) {
+    const c = porClave.get(s[0]);
+    avisa(s.length > 1 ? `Acaban de salir ${s.length} cartas` : antes[s[0]] ? `Salió repetida: ${c.nom}` : `Acaba de salir ${c.nom}`);
+    for (const k of s) { const e = celdas.get(k); if (e) { e.classList.remove('recien'); void e.offsetWidth; e.classList.add('recien'); } }
   }
-  if (E.dueno !== uid) { E.dueno = uid; guarda(); pinta(); }
+  return l;
 }
 
+/* ---------- Compartir la colección ---------- */
+let pideSalir = false, errorSerie = '', creando = false;
+function pintaFilaSerie() { $('j-serie').firstElementChild.innerHTML = enSerie() ? '<b>Colección compartida</b>Mandar la liga otra vez o salir de ella.' : '<b>Compartir la colección</b>Dos o más personas ven y marcan las mismas cartas.'; }
+function pintaSerie() {
+  const mal = errorSerie ? `<p class="mal">${esc(errorSerie)}</p>` : '';
+  $('s-tit').textContent = enSerie() ? 'Colección compartida' : 'Compartir la colección';
+  $('s-cuerpo').innerHTML = !enSerie()
+    ? `<section class="nube"><h3>Una misma colección para los dos</h3><p>Cada quien la abre en su celular. Lo que marca uno le aparece al otro al momento.</p>${mal}<button class="boton" type="button" data-s="crea"${creando ? ' disabled' : ''}>${creando ? 'Creando…' : 'Crear liga'}</button></section><ul class="pasos puntos"><li>Se lleva todo lo que ya marcaste.</li><li>Quien tenga la liga puede ver y marcar, sin iniciar sesión.</li></ul>`
+    : pideSalir
+      ? `<section class="nube"><h3>¿Te quedas con una copia?</h3><p>Lo marcado aquí pasaría a tu propia colección. Los demás siguen con la compartida.</p><button class="boton" type="button" data-s="copia">Salir con una copia</button><div class="pares"><button class="linea" type="button" data-s="sin">Salir sin copia</button><button class="linea" type="button" data-s="queda">Cancelar</button></div></section>`
+      : `<section class="nube"><h3>Manda la liga a quien quieras sumar</h3><p>Quien la abra ve y marca lo mismo que tú. Guárdala también para ti: con ella vuelves a esta colección desde cualquier aparato.</p>${mal}<button class="boton" type="button" data-s="manda">Mandar la liga</button><div class="pares"><button class="linea" type="button" data-s="liga">Copiar la liga</button></div></section><button class="fila" type="button" data-s="sale"><span><b>Salir de la colección compartida</b>Vuelves a la tuya. Los demás la conservan.</span></button>`;
+}
+$('j-serie').onclick = () => { pideSalir = false; errorSerie = ''; pintaSerie(); $('juntos').showModal(); };
+$('s-cuerpo').onclick = async e => {
+  const b = e.target.closest('[data-s]'); if (!b) return;
+  const que = b.dataset.s, liga = ligaDe(claveSerie());
+  if (que === 'crea') {
+    creando = true; errorSerie = ''; pintaSerie();
+    try { abreSerie(await nube.creaSerie(), true); nube.recuerda(); } catch (x) { errorSerie = 'No se pudo crear la liga. Revisa tu internet e intenta otra vez.'; }
+    creando = false; pintaSerie(); pintaAjustes(); return;
+  }
+  const copiaLiga = async () => { try { await navigator.clipboard.writeText(liga); avisa('Liga copiada'); } catch (x) { avisa('No se pudo copiar. La liga está en la barra de direcciones.'); } };
+  if (que === 'manda') { comparte({ title: 'Nuestras cartas Pokémon', text: 'Esta es nuestra colección de cartas. Ábrela y marca las que te salgan.', url: liga }, copiaLiga); return; }
+  if (que === 'liga') { copiaLiga(); return; }
+  if (que === 'sale' || que === 'queda') { pideSalir = que === 'sale'; pintaSerie(); return; }
+  await nube.manda(); salSerie(que === 'copia'); nube.recuerda(); nube.escucha(); pideSalir = false; $('juntos').close(); pintaAjustes();
+  avisa(que === 'copia' ? 'Saliste y te quedaste con una copia' : 'Saliste de la colección compartida');
+};
+
 /* ---------- Arranque ---------- */
-function toma(x) { if (x && x.v === 1) { E = { ...vacio(), ...x, cartas: limpia(x.cartas) }; if (!E.hoy || !Array.isArray(E.hoy.lista)) E.hoy = { dia: '', lista: [] }; } }
-toma(leeLS(LLAVE));
-pinta(); pintaGiro(); propone(); addEventListener('hashchange', propone);
-gemela.lee().then(x => { if (!x || x.v !== 1) return; if (!E.dueno) E.dueno = x.dueno || ''; const n = junta(x.cartas); if (n.length) { guarda(); pinta(); } });
-addEventListener('storage', e => { if (e.key === LLAVE && e.newValue) { toma(leeLS(LLAVE)); pinta(); } });
-addEventListener('hashchange', propone);
+function toma(x) {
+  if (!x || x.v !== 1) return;
+  const { hoy, ...resto } = x; E = { ...vacio(), ...resto, cartas: limpia(x.cartas) };
+  if (hoy && hoy.dia === hoyEs() && Array.isArray(hoy.lista)) for (const k of hoy.lista) { const d = E.cartas[k]; if (d && d.n) { d.h = (d.d ? d.h : 0) + 1; d.d = hoy.dia; } } // lista del día de la versión anterior
+}
+const guardado = leeLS(LLAVE); toma(guardado);
+{ const c = new URLSearchParams(location.search).get('c'); if (esClave(c)) abreSerie(c); else if (enSerie()) abreSerie(claveSerie()); }
+pinta(); pintaGiro(); saluda(); propone(); addEventListener('hashchange', propone);
+// La copia gemela solo se junta si es de la misma colección; si el navegador borró lo demás, la recupera
+gemela.lee().then(x => {
+  if (!x || x.v !== 1) return;
+  const suyo = x.dueno || '';
+  if (suyo !== E.dueno) {
+    if (guardado) return;
+    if (E.dueno || Object.keys(E.cartas).length) { if (!leeLS(cajon(suyo))) ponLS(cajon(suyo), x); return; }
+    toma(x); guarda(); pinta(); if (enSerie()) abreSerie(claveSerie()); return;
+  }
+  const n = junta(x.cartas); if (n.length) { guarda(); pinta(); }
+});
+// Otra pestaña del mismo navegador
+addEventListener('storage', e => {
+  if (e.key !== LLAVE || !e.newValue) return;
+  const x = leeLS(LLAVE); if (!x || x.v !== 1) return;
+  if ((x.dueno || '') === E.dueno) { if (junta(x.cartas).length) pinta(); return; }
+  toma(x); pinta(); if (enSerie()) abreSerie(claveSerie()); else { history.replaceState(null, '', location.pathname + location.hash); if (window.nube) nube.escucha(); }
+});

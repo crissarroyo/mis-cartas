@@ -1,0 +1,26 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function base(d) {
+      return d.v == 1 && d.actualizado == request.time
+        && (!('cartas' in d) || (d.cartas is map && d.cartas.size() <= 1000));
+    }
+    // Coleccion propia: solo su duenio, con su cuenta de Google.
+    match /colecciones/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['v', 'cartas', 'actualizado', 'serie'])
+        && base(request.resource.data)
+        && (!('serie' in request.resource.data)
+            || (request.resource.data.serie is string && request.resource.data.serie.size() <= 22));
+    }
+    // Coleccion compartida: entra quien tiene la clave de la liga. No se pueden listar ni borrar.
+    match /series/{clave} {
+      allow get: if clave.size() == 22;
+      allow create, update: if clave.size() == 22
+        && request.resource.data.keys().hasOnly(['v', 'cartas', 'actualizado'])
+        && base(request.resource.data);
+    }
+  }
+}

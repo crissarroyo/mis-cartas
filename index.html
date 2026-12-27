@@ -2,557 +2,136 @@
 <html lang="es-MX">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ray-Ban | Meta — Catálogo para elegir</title>
-<meta name="robots" content="noindex">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<style>
-/* VOICE: directo, de mostrador de óptica; IDEA: vitrina de armazones; PICTURE: la foto o el trazo del armazón;
-   COLOUR: crema + rojo Ray-Ban; TYPE: Archivo + Inter; LAYOUT: rejilla 3/2/1 y lectura oscura a dos columnas */
-:root{color-scheme:light dark;
-  --bg:light-dark(#f7f6f3,#121212);--card:light-dark(#fff,#1d1d1d);--ink:light-dark(#141414,#f1efea);
-  --mute:light-dark(#6b6760,#a9a49b);--line:light-dark(#e6e3dd,#2e2c29);--red:#e30613;--redsoft:light-dark(#fde8e9,#3a1416);
-  --chip:light-dark(#efede8,#262523);--dark:#141414;--darkink:#f3f1ec}
-*{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:150px}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-body.hasbar{padding-bottom:84px}
-h1,h2,h3,.brand{font-family:Archivo,Inter,sans-serif;line-height:1.08;margin:0}
-a{color:inherit}
-button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
-:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
-.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.top .wrap{display:flex;align-items:center;gap:12px;min-height:58px}
-.logo{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--red);color:#fff;font:800 13px Archivo,sans-serif;flex:none}
-.brand{font-size:15px;font-weight:800;flex:1}
-.brand span{color:var(--mute);font-weight:600}
-.seal{font-size:12px;font-weight:600;border:1px solid var(--red);color:var(--red);border-radius:99px;padding:5px 10px;white-space:nowrap}
-.hero{padding:clamp(28px,5vw,60px) 0 18px}
-.hero h1{font-size:clamp(36px,7vw,64px);font-weight:800;text-wrap:balance;max-width:14ch}
-.hero p{max-width:62ch;color:var(--mute);margin:14px 0 0}
-.stats{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:22px}
-.stats b{display:block;font:800 30px Archivo,sans-serif}
-.stats span{color:var(--mute);font-size:14px}
-.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.box{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px 20px}
-.how{margin:18px 0}
-.how ol{margin:8px 0 0;padding-left:20px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 22px}
-.box h3{font-size:18px;margin-bottom:6px}
-.box p{margin:0;color:var(--mute);font-size:15px}
-.tools{position:sticky;top:59px;z-index:15;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:10px 0;border-bottom:1px solid var(--line);margin-top:22px}
-.tools .wrap{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.search{flex:1 1 260px;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0 14px}
-.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px}
-.chips button{flex:none;min-height:40px;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:0 14px;cursor:pointer;white-space:nowrap;font-size:14px}
-.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:26px 0 12px}
-.head h2{font-size:clamp(24px,3.4vw,32px)}
-.count{color:var(--mute);font-size:14px}
-.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.card{position:relative;background:var(--card);border:2px solid var(--line);border-radius:20px;padding:14px;display:flex;flex-direction:column;cursor:pointer;transition:border-color .15s,box-shadow .15s}
-.card:hover{border-color:color-mix(in srgb,var(--red) 40%,var(--line))}
-.card[aria-pressed=true]{border-color:var(--red);box-shadow:0 0 0 3px var(--redsoft)}
-.badge{position:absolute;top:14px;left:14px;z-index:2;font-size:12px;font-weight:600;background:var(--chip);border-radius:99px;padding:3px 9px}
-.badge.g3{background:var(--red);color:#fff}
-.tick{position:absolute;top:12px;right:12px;z-index:2;width:28px;height:28px;border-radius:50%;border:2px solid var(--line);background:var(--card);display:grid;place-items:center;color:transparent;font-weight:800}
-.card[aria-pressed=true] .tick{background:var(--red);border-color:var(--red);color:#fff}
-.ph{margin:0 0 10px;border-radius:14px;background:light-dark(#f2f0eb,#252422);aspect-ratio:16/10;display:grid;place-items:center;overflow:hidden;position:relative}
-.ph.dark{background:#1b1b1b}
-.ph img{width:88%;height:88%;object-fit:contain}
-.ph svg{width:82%;height:auto;color:var(--ink)}
-.ph figcaption{position:absolute;bottom:6px;left:0;right:0;text-align:center;font-size:11.5px;color:var(--mute);padding:0 6px}
-.col{font-size:12.5px;color:var(--mute);font-weight:500}
-.card h3{font-size:21px;margin:2px 0 4px}
-.card h3 small{font:500 14px Inter,sans-serif;color:var(--mute)}
-.desc{font-size:14.5px;color:var(--mute);margin:0 0 10px}
-.tags{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
-.tags span{font-size:12.5px;background:var(--chip);border-radius:8px;padding:3px 8px}
-.tags .warn{background:var(--redsoft);color:var(--red)}
-details.spec{font-size:14px;margin-bottom:10px;border-top:1px solid var(--line);padding-top:8px}
-details.spec summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
-dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px;margin:6px 0 0}
-dt{color:var(--mute)}dd{margin:0;text-align:right}
-.foot{margin-top:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px}
-.price{flex:1 1 100%}
-.foot .btn{flex:1 1 0}
-.price b{font:800 19px Archivo,sans-serif;white-space:nowrap}
-.price small{display:block;color:var(--mute);font-size:12px}
-.btn{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 14px;cursor:pointer;font-weight:600;white-space:nowrap}
-.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
-.btn.cmp[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.empty{grid-column:1/-1;text-align:center;padding:40px 10px;color:var(--mute)}
-.cmpbox{margin:28px 0}
-.scroll{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:14.5px}
-th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-thead th{font-family:Archivo,sans-serif;font-size:15px;min-width:150px}
-tbody th{color:var(--mute);font-weight:500;white-space:nowrap}
-.read{background:var(--dark);color:var(--darkink);margin-top:34px;padding:clamp(28px,5vw,56px) 0;color-scheme:dark}
-.read h2{font-size:clamp(26px,4vw,38px);margin-bottom:6px}
-.read .lead{color:#b9b4aa;margin:0 0 20px}
-.two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px}
-.pv{background:#1f1f1f;border:1px solid #333;border-radius:20px;padding:20px;align-self:start;position:sticky;top:130px}
-.pv .k{font-size:12.5px;color:#b9b4aa}
-.pv h3{font-size:26px;margin:4px 0 6px}
-.pv p{margin:0;color:#cfcac0}
-pre{white-space:pre-wrap;background:#0c0c0c;border:1px solid #333;border-radius:12px;padding:12px;font:13.5px/1.5 ui-monospace,Menlo,monospace;color:#e9e6df;margin:14px 0 0;overflow-x:auto}
-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
-label{display:grid;gap:5px;font-size:14px;font-weight:600;color:#d9d5cc}
-.full{grid-column:1/-1}
-input,select,textarea{min-height:44px;border-radius:12px;border:1px solid #3a3a3a;background:#1b1b1b;color:#f3f1ec;padding:8px 12px}
-textarea{min-height:90px;resize:vertical}
-.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
-.read .btn{background:#262626;border-color:#3a3a3a;color:#f3f1ec;text-decoration:none;display:inline-flex;align-items:center}
-.read .btn.pri{background:var(--red);border-color:var(--red)}
-.note{font-size:13.5px;color:#b9b4aa;margin:12px 0 0;max-width:70ch}
-.note b{color:#f3f1ec}
-.ok{display:none;margin-top:12px;background:#163d22;border:1px solid #2c6b3d;color:#d7f5de;border-radius:12px;padding:10px 12px;font-weight:600}
-.bar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--ink);color:var(--bg);transform:translateY(110%);transition:transform .2s}
-.bar.on{transform:none}
-.bar .wrap{display:flex;align-items:center;gap:12px;min-height:68px}
-.bar .t{flex:1;font-size:14px;line-height:1.3}
-.bar .t b{display:block;font-size:16px}
-.bar a{background:var(--red);color:#fff;font-weight:700;white-space:nowrap;min-height:48px;display:flex;align-items:center;padding:0 16px;border-radius:12px;text-decoration:none}
-.bar.sent a{background:transparent;color:var(--bg);border:1px solid color-mix(in srgb,var(--bg) 40%,transparent)}
-.next{display:none;flex:1 1 100%;min-height:46px;align-items:center;justify-content:center;border-radius:12px;background:var(--red);color:#fff;font-weight:700;text-decoration:none}
-.card[aria-pressed=true] .next{display:flex}
-.estado{margin:14px 0 0;padding:10px 12px;border-radius:12px;font-weight:600;background:#3a2a10;border:1px solid #6b4c17;color:#ffe3a8}
-.estado.ok2{background:#163d22;border-color:#2c6b3d;color:#d7f5de}
-.read .btn.pri{min-height:54px;font-size:17px;flex:1 1 100%}
-.toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,20px);opacity:0;z-index:40;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;pointer-events:none;transition:.2s;max-width:90vw;text-align:center}
-.toast.on{opacity:1;transform:translate(-50%,0)}
-footer{padding:28px 0 40px;font-size:13.5px;color:var(--mute)}
-footer p{margin:0 0 8px;max-width:90ch}
-body.locked>header,body.locked>main,body.locked>footer,body.locked>.bar{display:none}
-.gate{display:none;min-height:100vh;place-items:center;padding:24px}
-body.locked .gate{display:grid}
-.gate form{display:grid;gap:12px;width:min(100%,380px);background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px;grid-template-columns:minmax(0,1fr)}
-.gate h1{font-size:28px}
-.gate p{margin:0;color:var(--mute);font-size:15px}
-.gate input{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px;font-size:18px;letter-spacing:.06em;text-transform:uppercase}
-.gate .err{color:var(--red);font-weight:600;min-height:1.4em;font-size:14px}
-@media(max-width:960px){.cards,.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}.how ol{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:minmax(0,1fr)}.pv{position:static}}
-@media(max-width:600px){.cards,.grid3{grid-template-columns:minmax(0,1fr)}.how ol{grid-template-columns:minmax(0,1fr)}form{grid-template-columns:minmax(0,1fr)}.seal{display:none}.tools{top:59px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mis cartas Pokémon</title>
+<meta name="description" content="Catálogo personal para buscar cartas, apartar las que quiero y marcar las que ya me salieron.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#ffd400">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mis cartas">
+<link rel="manifest" href="manifiesto.webmanifest">
+<link rel="icon" href="icono-512.png">
+<link rel="apple-touch-icon" href="icono-180.png">
+<link rel="preload" href="letra/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preconnect" href="https://assets.tcgdex.net">
+<link rel="stylesheet" href="estilos.css?v=4">
 </head>
-<body class="locked">
-<div class="gate"><form id="gateForm" autocomplete="off">
-  <div class="logo" aria-hidden="true">RB ∞</div>
-  <h1>Catálogo privado</h1>
-  <p>Escribe el código que te mandaron para entrar.</p>
-  <input id="gateCode" aria-label="Código de acceso" placeholder="Código" autocapitalize="characters" spellcheck="false" required>
-  <button class="btn pri" type="submit">Entrar</button>
-  <p class="err" id="gateErr" role="alert"></p>
-</form></div>
-<header class="top"><div class="wrap">
-  <div class="logo" aria-hidden="true">RB ∞</div>
-  <div class="brand">Ray-Ban | Meta <span>— Catálogo para elegir</span></div>
-  <div class="seal">Sin compra · Solo selección</div>
-</div></header>
+<body data-col="0">
 
-<main>
-<section class="wrap hero">
-  <h1>Todos los lentes, elige uno.</h1>
-  <p>Aquí están los lentes con IA de Ray-Ban Meta, Oakley Meta y Meta Glasses que hoy se venden en México. Esto no es una tienda: no vende ni te manda a comprar. Solo elige el que más te guste, dinos cómo lo quieres y compara sus características.</p>
-  <div class="stats" id="stats"></div>
-</section>
+<svg hidden width="0" height="0" aria-hidden="true">
+  <symbol id="i-estrella" viewBox="0 0 24 24"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5l-5.8 3.1 1.1-6.5L2.6 9.5l6.5-.9z"/></symbol>
+  <symbol id="i-palomita" viewBox="0 0 24 24"><path d="M4.5 12.8l5 5L19.5 7"/></symbol>
+  <symbol id="i-lupa" viewBox="0 0 24 24"><path d="M10.5 4a6.5 6.5 0 100 13 6.5 6.5 0 000-13zM15.3 15.3L20.5 20.5"/></symbol>
+  <symbol id="i-cerrar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-izq" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-der" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01"/></symbol>
+</svg>
 
-<section class="wrap">
-  <div class="box how">
-    <h3>¿Cómo funciona?</h3>
-    <ol>
-      <li>Filtra o busca el estilo que te late.</li>
-      <li>Toca «Seleccionar» en el que más te guste (solo uno).</li>
-      <li>Abajo completa color, lente, talla y tu nombre.</li>
-      <li>Envía tu selección, cópiala o mándala por WhatsApp.</li>
-    </ol>
+<header class="tope">
+  <div class="titulo">
+    <div><h1>Mis cartas</h1><button id="donde" type="button">Se guarda en este aparato</button></div>
+    <button class="redondo" id="b-ajustes" aria-label="Respaldo y ajustes"><svg><use href="#i-menu"/></svg></button>
   </div>
-  <div class="grid3">
-    <div class="box"><h3>Cámara + Meta AI</h3><p>Todos traen cámara ultra gran angular, audio abierto y «Hey Meta». Gen 2 y Gen 3 mejoran batería y video frente a Gen 1.</p></div>
-    <div class="box"><h3>Color y lente sí importan</h3><p>El mismo armazón cambia mucho con sol, Transitions®, claro o graduado. Por eso te preguntamos los dos.</p></div>
-    <div class="box"><h3>Precio de referencia</h3><p>El precio es «desde» y solo es para ubicarte. No es una venta ni un precio final.</p></div>
-  </div>
-</section>
+  <div class="tabs" role="tablist" aria-label="Colecciones" id="tabs"></div>
+  <section class="banda" aria-label="Avance de la colección">
+    <p class="avance"><b id="tengo">0</b> <span id="deTotal"></span></p>
+    <p id="resumen"></p>
+    <div class="barra" aria-hidden="true"><i id="barra"></i></div>
+  </section>
+</header>
 
-<div class="tools"><div class="wrap">
-  <input class="search" id="q" type="search" placeholder="Buscar: Wayfarer, Skyler, Aviator, HSTN…" aria-label="Buscar modelo">
-  <div class="chips" id="fcol" role="group" aria-label="Colección"></div>
-  <div class="chips" id="fgen" role="group" aria-label="Generación"></div>
-</div></div>
+<div class="buscador">
+  <label class="campo"><svg><use href="#i-lupa"/></svg><input id="busca" type="search" placeholder="Nombre o número" aria-label="Buscar carta por nombre o número" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label>
+  <label class="orden"><span class="oculto">Ordenar</span><select id="orden">
+    <option value="num">Por número</option><option value="caras">Más caras</option><option value="raras">Más raras</option><option value="nom">Por nombre</option>
+  </select></label>
+</div>
+<div class="chips" id="estados" role="group" aria-label="Mostrar"></div>
+<div class="chips finas" id="rarezas" role="group" aria-label="Rareza"></div>
+<p class="nota" id="nota" role="status"></p>
 
-<section class="wrap" id="catalogo">
-  <div class="head"><h2>Catálogo completo</h2><span class="count" id="count"></span></div>
-  <div class="cards" id="cards"></div>
+<main class="reja" id="reja" role="tabpanel" aria-label="Cartas"></main>
+<div class="vacio" id="vacio" hidden></div>
 
-  <div class="cmpbox" id="comparar">
-    <div class="head"><h2>Comparar</h2><span class="count" id="cmpcount"></span></div>
-    <div class="box" id="cmpbody"></div>
-  </div>
-</section>
-
-<section class="read" id="lectura"><div class="wrap">
-  <h2>Último paso: envía tu selección</h2>
-  <p class="lead">Elige color, lente y talla y pulsa <b>«Enviar mi selección»</b>. Solo así llega tu elección. Si cambias de opinión, puedes volver a enviarla.</p>
-  <div class="two">
-    <div class="pv" aria-live="polite">
-      <div class="k" id="pvk">Todavía no eliges uno</div>
-      <h3 id="pvn">—</h3>
-      <p id="pvd">Toca “Seleccionar” en cualquier tarjeta del catálogo.</p>
-      <pre id="txt"></pre>
-    </div>
-    <div>
-      <form id="f" autocomplete="off">
-        <label class="full">¿Quién elige? — Nombre<input id="nombre" maxlength="80" placeholder="Ej. Ana, para regalo de…"></label>
-        <label>Color de armazón preferido<select id="color"></select></label>
-        <label>Tipo de lente<select id="lente"></select></label>
-        <label>Talla / ajuste<select id="talla"></select></label>
-        <label>¿Para qué lo quieres más?<select id="uso"></select></label>
-        <label class="full">Notas (opcional)<textarea id="notas" maxlength="1000" placeholder="Ej. Me gustó en negro mate, si no hay, habana. Quiero saber si se puede graduar…"></textarea></label>
-      </form>
-      <div class="acts">
-        <button class="btn pri" id="enviar" type="button">Enviar mi selección</button>
-        <button class="btn" id="copiar" type="button">Copiar mi selección</button>
-        <a class="btn" id="wa" href="https://wa.me/" target="_blank" rel="noopener">Enviar por WhatsApp</a>
-        <button class="btn" id="limpiar" type="button">Limpiar</button>
-      </div>
-      <div class="ok" id="okmsg" role="status">Tu selección quedó registrada ✓</div>
-      <p class="estado" id="estado" role="status">Tu selección todavía no se ha enviado.</p>
-      <p class="note"><b>Qué se guarda:</b> al pulsar «Enviar mi selección» se guarda lo que llenaste aquí (modelo, color, lente, talla, uso y, si los escribiste, tu nombre y tus notas), con fecha y hora. Solo lo ve quien te mandó este enlace. Nada se envía solo por escribir.</p>
-      <p class="note"><b>Qué se registra de forma anónima:</b> mientras navegas se anotan tus clics (visita, filtros, fichas abiertas, modelo elegido, botón usado y el color, lente, talla y uso que vas eligiendo aquí), sin tu nombre ni tus notas. «Copiar» y «WhatsApp» solo registran que los usaste, no el mensaje.</p>
-    </div>
-  </div>
-</div></section>
-</main>
-
-<footer class="wrap">
-  <p>Fuentes de modelos y precios de referencia: Meta Store México — tienda de lentes con IA (consultado el 1 de diciembre de 2026). Modelos: <span id="lista"></span>.</p>
-  <p>Fichas técnicas: páginas de Meta, Ray-Ban y Oakley, y reseñas de Tom's Guide y Android Central. Un guion (—) indica un dato que no está publicado para ese modelo. Fotos de producto: ray-ban.com y oakley.com; donde no hay foto propia se muestra una ilustración de la forma.</p>
-  <p>Meta Ray-Ban Display y Ray-Ban Meta Audio no aparecen porque al consultar no estaban a la venta en México.</p>
-  <p>Este catálogo no es tienda oficial de Ray-Ban ni de Meta.</p>
+<footer>
+  <p>Precios de mercado de TCGplayer del 25 y 26 de diciembre de 2026, a $19.85 por dólar. Las probabilidades son aproximadas.</p>
+  <p>Ilustraciones cargadas desde TCGdex y TCGplayer. © Pokémon, Nintendo, Creatures y GAME FREAK. Página personal, sin relación con ellos.</p>
 </footer>
 
-<div class="bar" id="bar" aria-live="polite"><div class="wrap">
-  <div class="t"><span>Elegiste</span><b id="barn"></b></div>
-  <a href="#lectura" id="barcta">Último paso: enviar ↓</a>
-</div></div>
-<div class="toast" id="toast" role="status"></div>
+<button class="salio" id="b-alta">Me salió una carta</button>
 
-<script>
-{
-/* ======= CONFIGURACIÓN =======
-   Pega aquí la URL de tu aplicación web de Apps Script (termina en /exec).
-   Si se queda vacía, el catálogo funciona igual pero no guarda ni registra nada. */
-const REGISTRO_URL = "https://script.google.com/macros/s/AKfycbylMd0Pr8UoO6zRlXlqAn5ZI_4tk7borEoCq4aQFyew6t0DHeCYl4hKv45GbvY5Lqfb/exec";
+<dialog id="visor" aria-labelledby="v-nom">
+  <div class="v-tope"><span id="v-lugar"></span><button class="redondo" data-cierra aria-label="Cerrar"><svg><use href="#i-cerrar"/></svg></button></div>
+  <div class="escena">
+    <button class="redondo flecha" id="v-ant" aria-label="Carta anterior"><svg><use href="#i-izq"/></svg></button>
+    <div class="vuela" id="v-vuela"><div class="carta3d" id="v-carta"><div class="cara"><span class="hueco" id="v-hueco"></span><img id="v-img" alt="" referrerpolicy="no-referrer" draggable="false"><canvas id="v-luz"></canvas></div></div></div>
+    <button class="redondo flecha" id="v-sig" aria-label="Carta siguiente"><svg><use href="#i-der"/></svg></button>
+  </div>
+  <div class="ficha">
+    <h2 id="v-nom"></h2>
+    <p id="v-sub"></p>
+    <dl id="v-datos"></dl>
+    <div class="acciones">
+      <button class="boton" id="v-busco" aria-pressed="false"><svg><use href="#i-estrella"/></svg><span>La busco</span></button>
+      <button class="boton" id="v-salio" aria-pressed="false"><svg><use href="#i-palomita"/></svg><span>Me salió</span></button>
+      <div class="cuenta" id="v-cuenta" hidden><button id="v-menos" aria-label="Quitar una">−</button><b id="v-n" aria-live="polite"></b><button id="v-mas" aria-label="Agregar otra">+</button></div>
+    </div>
+    <div class="ligas"><a id="v-liga" target="_blank" rel="noopener noreferrer">Precio de hoy en TCGplayer</a><button id="v-giro" hidden>Mover con el celular</button></div>
+  </div>
+</dialog>
 
-const CODIGO_HASH = "009cee5fdc14c6ef186d2aa1cb9c1f450e8306fd45dcd0d288140e5707c1c5d4"; // SHA-256 del código de acceso (el código no está escrito en la página)
-let CODIGO = "";
-const IMG = "https://images2.ray-ban.com//prod-onecp-record-files/pieyewear/";
-const OAK = "https://assets2.oakley.com/prod-onecp-record-files/pieyewear/";
-const SPEC = {
-  g1:{cam:"12 MP ultra gran angular",video:"1080p · 30 fps",bat:"Hasta 4 h",caja:"+32 h",mics:"5",agua:"IPX4",peso:"≈ 49–50 g",extra:"—"},
-  g2:{cam:"12 MP ultra gran angular",video:"3K · 30 fps",bat:"Hasta 8 h",caja:"+48 h",mics:"5",agua:"IPX4",peso:"≈ 52–53 g",extra:"Carga al 50% en ~20 min"},
-  op:{cam:"12 MP ultra gran angular",video:"3K · 30 fps",bat:"Más de 8 h",caja:"—",mics:"6",agua:"—",peso:"≈ 49–52 g",extra:"Para graduar: patillas ajustables y bisagras flexibles"},
-  g3:{cam:"12 MP ultra gran angular",video:"3K · 30 fps",bat:"Hasta 9 h",caja:"+50 h",mics:"6",agua:"IPX4",peso:"—",extra:"Botón de acción personalizable"},
-  hs:{cam:"12 MP · 100°",video:"3K · 30 fps",bat:"Hasta 8 h",caja:"—",mics:"—",agua:"IPX4",peso:"—",extra:"Graduable; micas Prizm™"},
-  va:{cam:"12 MP · 122°, centrada",video:"3K · 30 fps",bat:"Hasta 9 h",caja:"—",mics:"5",agua:"IP67",peso:"66 g",extra:"Botón de acción, Garmin y Strava; sin graduación"},
-  mg:{cam:"12 MP ultra gran angular",video:"3K · 30 fps",bat:"Más de 8 h",caja:"+40 h",mics:"6",agua:"—",peso:"≈ 54 g",extra:"Graduable o polarizado"}
-};
-const SPECROWS = [["cam","Cámara"],["video","Video máx."],["bat","Batería"],["caja","Estuche de carga"],["mics","Micrófonos"],["agua","Agua / polvo"],["peso","Peso"],["extra","Extra"]];
-const M = [
- {id:"rb-wayfarer-g3",col:"Ray-Ban Meta",name:"Wayfarer",gen:"Gen 3",forma:"Cuadrado icónico",shape:"wayfarer",colores:8,precio:8679,spec:"g3",desc:"El más pedido, ahora con más batería y botón de acción.",tags:["Más pedido"],img:IMG+"6f548973-7068-439a-a581-b47500759408/0RW4011__601_9A__P21__shad__qt.png?impolicy=RB_RB_FBShare",alt:"Ray-Ban Meta Wayfarer (Gen 3) con armazón negro brillante y micas verdes polarizadas"},
- {id:"rb-aviator-g3",col:"Ray-Ban Meta",name:"Aviator",gen:"Gen 3",forma:"Aviador",shape:"aviator",colores:6,precio:8679,spec:"g3",desc:"Nuevo en Gen 3: el aviador clásico con cámara.",tags:["Nuevo"],img:IMG+"d8e88df6-38a5-45ee-a995-b47500756b88/0RW4016__601_9A__P21__shad__qt.png?impolicy=RB_RB_FBShare",alt:"Ray-Ban Meta Aviator (Gen 3) con armazón negro brillante y micas verdes polarizadas"},
- {id:"rb-zena-g3",col:"Ray-Ban Meta",name:"Zena",gen:"Gen 3",forma:"Redondeado suave",shape:"soft",colores:6,precio:8679,spec:"g3",desc:"Nuevo en Gen 3, de líneas suaves y redondeadas.",tags:["Nuevo"],img:IMG+"d9544938-8778-49f7-a6d3-b4750075461b/0RW4015__601_87__P21__shad__qt.png?impolicy=RB_RB_FBShare",alt:"Ray-Ban Meta Zena (Gen 3) con armazón negro brillante y micas grises"},
- {id:"rb-wayfarer-g2",col:"Ray-Ban Meta",name:"Wayfarer",gen:"Gen 2",forma:"Cuadrado icónico",shape:"wayfarer",colores:7,precio:8099,spec:"g2",desc:"El clásico con el doble de batería que Gen 1 y video 3K.",tags:["Más pedido"],img:IMG+"69728fdf-0938-483b-95dd-b3a10041cf5b/0RW4012__601_1M__P21__shad__qt.png?impolicy=RB_RB_FBShare",alt:"Ray-Ban Meta Wayfarer (Gen 2) con armazón negro brillante y micas Transitions® de transparente a verde grafito"},
- {id:"rb-skyler-g2",col:"Ray-Ban Meta",name:"Skyler",gen:"Gen 2",forma:"Cat-eye",shape:"cateye",colores:8,precio:8099,spec:"g2",desc:"Cat-eye de frente estrecho, pensado para rostros pequeños.",tags:[],img:IMG+"1e1f3a47-7368-45f6-9078-b3a001665440/0RW4014__601_SB__P21__shad__qt.png?impolicy=RB_RB_FBShare",alt:"Ray-Ban Meta Skyler (Gen 2) con armazón negro brillante y micas transparentes"},
- {id:"rb-headliner-g2",col:"Ray-Ban Meta",name:"Headliner",gen:"Gen 2",forma:"Redondo bajo",shape:"pantos",colores:7,precio:8099,spec:"g2",desc:"Redondo de perfil bajo, con opción de puente bajo.",tags:["Puente bajo"],img:IMG+"ebcc69a1-0128-4a7f-9adc-b3a00166e141/0RW4013__601_71__P21__shad__qt.png?impolicy=RB_RB_FBShare",alt:"Ray-Ban Meta Headliner (Gen 2) con armazón negro brillante y micas verdes G-15"},
- {id:"rb-blayzer-g2",col:"Ray-Ban Meta",name:"Blayzer Optics",gen:"Gen 2",forma:"Rectangular óptico",shape:"rect",colores:7,precio:9069,spec:"op",desc:"Para graduar y usar diario como tus lentes normales.",tags:["Para graduar"],img:IMG+"e2369f84-f973-4bb8-9ef6-b40f00a4e061/0RW7001__2077__P21__shad__qt.png?impolicy=RB_RB_FBShare",alt:"Ray-Ban Meta Blayzer Optics (Gen 2) con armazón negro mate y micas de muestra transparentes"},
- {id:"rb-scriber-g2",col:"Ray-Ban Meta",name:"Scriber Optics",gen:"Gen 2",forma:"Redondeado óptico",shape:"soft",colores:6,precio:9069,spec:"op",desc:"El más delgado de la línea, para graduar y uso diario.",tags:["Para graduar"],img:IMG+"1f73ffd8-5c5a-4046-b457-b40f00a45d0d/0RW7002__2000__P21__shad__qt.png?impolicy=RB_RB_FBShare",alt:"Ray-Ban Meta Scriber Optics (Gen 2) con armazón negro brillante y micas de muestra transparentes"},
- {id:"rb-wayfarer-g1",col:"Ray-Ban Meta",name:"Wayfarer",gen:"Gen 1",forma:"Cuadrado icónico",shape:"wayfarer",colores:4,precio:4799,spec:"g1",desc:"La entrada más accesible a la línea.",tags:["Más accesible"],img:IMG+"4e345f88-ca15-4fe7-bda1-b36201872414/0RW4006__601ST3__P21__shad__qt.png?impolicy=RB_RB_FBShare",alt:"Ray-Ban Meta Wayfarer (Gen 1) con armazón negro mate y micas grafito polarizadas"},
- {id:"rb-skyler-g1",col:"Ray-Ban Meta",name:"Skyler",gen:"Gen 1",forma:"Cat-eye",shape:"cateye",colores:4,precio:4799,spec:"g1",desc:"Cat-eye de entrada, al precio más bajo de la línea.",tags:["Más accesible"],warn:"Puede estar agotado",img:"",alt:""},
- {id:"ok-hstn",col:"Oakley Meta",name:"HSTN",gen:"Gen 2",forma:"Redondo deportivo",shape:"round",colores:8,precio:8489,spec:"hs",desc:"El Oakley de diario, con micas Prizm™ y graduación.",tags:["Diario"],img:OAK+"73382d87-1ea1-4011-a883-b3a1001f0a0c/0OW8002__800203__P21__shad__qt.png",alt:"Oakley Meta HSTN con armazón negro y micas Prizm™ Black polarizadas"},
- {id:"ok-vanguard",col:"Oakley Meta",name:"Vanguard",gen:"Gen 2",forma:"Envolvente deportivo",shape:"wrap",colores:8,precio:10609,spec:"va",desc:"Pantalla envolvente Prizm™ con cámara central, para bici, correr y deporte.",tags:["Deporte","IP67"],dark:true,img:OAK+"06ad7a51-3128-4527-9413-b45000c21156/0OW8001__800109__P21__shad__qt.png",alt:"Oakley Meta Vanguard con armazón negro y micas Prizm™ Transitions® Ember"},
- {id:"mg-adventurer",col:"Meta Glasses",name:"Adventurer",gen:"Meta",forma:"Aventurero",shape:"rect",colores:10,precio:5199,spec:"mg",desc:"Rectangular clásico; el de más colores de la línea Meta.",tags:["Más colores"],img:"",alt:""},
- {id:"mg-fury",col:"Meta Glasses",name:"Fury",gen:"Meta",forma:"Deportivo",shape:"bold",colores:7,precio:6299,spec:"mg",desc:"Armazón grueso y atrevido.",tags:[],img:"",alt:""},
- {id:"mg-capri",col:"Meta Glasses",name:"Capri",gen:"Meta",forma:"Relajado",shape:"cateye",colores:6,precio:6299,spec:"mg",desc:"Forma cat-eye relajada, nueva en 2026.",tags:["Nuevo"],img:"",alt:""},
- {id:"mg-nova",col:"Meta Glasses",name:"Nova",gen:"Meta",forma:"Moderno",shape:"pantos",colores:7,precio:6299,spec:"mg",desc:"Redondo de inspiración vintage, nuevo en 2026.",tags:["Nuevo"],img:"",alt:""},
- {id:"mg-starfire-kylie",col:"Meta Glasses",name:"Starfire — Kylie Edition",gen:"Meta",forma:"Starfire",shape:"oval",colores:4,precio:8349,spec:"mg",desc:"Ovalado delgado, edición especial de colección.",tags:["Edición especial"],img:"",alt:""},
- {id:"mg-adventurer-lisa",col:"Meta Glasses",name:"Adventurer — LISA Edition",gen:"Meta",forma:"Aventurero",shape:"rect",colores:1,precio:8349,spec:"mg",desc:"Edición especial de colección, en un solo color.",tags:["Edición especial"],img:"",alt:""},
- {id:"mg-capri-lisa",col:"Meta Glasses",name:"Capri — LISA Edition",gen:"Meta",forma:"Relajado",shape:"cateye",colores:1,precio:8349,spec:"mg",desc:"Edición especial de colección, en un solo color.",tags:["Edición especial"],img:"",alt:""}
-];
-const OPC = {
-  color:["Negro brillante","Negro mate","Habana / Carey","Transparente","Transparente negro","Gris / Piedra","Café / Marrón","Blanco","Azul","Verde","El que se vea en la foto","Aún no sé — quiero asesoría"],
-  lente:["De sol — oscuro clásico","Transitions® — claro adentro, oscuro afuera","Claro — para uso diario / óptico","Graduado — con mi receta","Polarizado","Degradado","Aún no sé"],
-  talla:["Estándar","Grande / Large","Puente bajo (Low Bridge)","No sé — rostro promedio"],
-  uso:["Crear contenido / grabar","Música y llamadas sin audífonos","Uso diario como mis lentes normales","Deporte / bici / correr","Regalo","Solo me gustó el diseño"]
-};
-const COLS = ["Todos","Ray-Ban Meta","Oakley Meta","Meta Glasses"];
-const GENS = [["Todas","Todas las gen."],["Gen 1","Gen 1"],["Gen 2","Gen 2"],["Gen 3","Gen 3"],["Meta","Sin gen. (Meta)"]];
-const SHAPES = {
-  wayfarer:'<path d="M22 30Q20 25 27 25L104 28Q111 29 108 37L100 73Q97 84 87 84L41 84Q30 84 28 73Z"/>',
-  bold:'<path d="M20 28Q20 22 28 22L106 24Q113 25 110 34L102 74Q99 86 87 86L40 86Q28 86 26 74Z" stroke-width="7"/>',
-  rect:'<path d="M24 32Q24 27 29 27L103 27Q108 27 108 32L108 75Q108 82 101 82L31 82Q24 82 24 75Z"/>',
-  aviator:'<path d="M26 33Q31 25 64 25Q104 25 106 36Q108 56 92 76Q80 88 60 86Q35 84 28 64Q22 47 26 33Z"/>',
-  soft:'<path d="M25 37Q25 26 37 26L96 26Q108 26 108 38L106 70Q104 84 90 84L42 84Q27 84 26 70Z"/>',
-  pantos:'<path d="M28 40Q30 26 66 26Q104 26 106 42Q108 70 88 82Q66 90 44 82Q26 72 28 40Z"/>',
-  cateye:'<path d="M20 28Q60 18 109 30Q111 44 98 70Q90 84 66 84Q41 84 32 66Q24 48 20 28Z"/>',
-  round:'<ellipse cx="68" cy="56" rx="38" ry="31"/>',
-  oval:'<ellipse cx="68" cy="56" rx="42" ry="23"/>'
-};
-const $ = s => document.querySelector(s);
-const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const money = n => "$" + n.toLocaleString("en-US") + " MXN";
-const full = m => m.gen === "Meta" ? `${m.col} ${m.name}` : `${m.col} ${m.name} (${m.gen})`;
-const genLabel = m => m.gen === "Meta" ? "sin generación" : m.gen;
+<dialog id="alta" aria-labelledby="a-tit">
+  <div class="a-tope"><h2 id="a-tit">¿Cuál te salió?</h2><button class="redondo" data-cierra aria-label="Cerrar"><svg><use href="#i-cerrar"/></svg></button></div>
+  <div class="mini" id="a-col" role="group" aria-label="Colección"></div>
+  <form id="a-form">
+    <label class="numero" for="a-num"><input id="a-num" inputmode="numeric" autocomplete="off" placeholder="000" aria-describedby="a-pista" maxlength="8" enterkeyhint="done"><span id="a-den"></span></label>
+    <p id="a-pista">El número viene abajo a la izquierda de la carta. También puedes escribir el nombre.</p>
+    <div class="chips finas" id="a-grupos"></div>
+    <div id="a-res" aria-live="polite"></div>
+  </form>
+  <div class="hoy" id="a-hoy" hidden></div>
+</dialog>
 
-let enviado = "", vistoForm = "", sel = null, fCol = "Todos", fGen = "Todas", q = "", cmp = [];
-let SID = "";
-try { SID = sessionStorage.getItem("sid") || ""; } catch (e) {}
-if (!SID) { SID = "s-" + Math.random().toString(36).slice(2, 8); try { sessionStorage.setItem("sid", SID); } catch (e) {} }
+<dialog id="ajustes" aria-labelledby="j-tit">
+  <div class="a-tope"><h2 id="j-tit">Respaldo y ajustes</h2><button class="redondo" data-cierra aria-label="Cerrar"><svg><use href="#i-cerrar"/></svg></button></div>
+  <section class="nube" id="j-nube" aria-live="polite"></section>
+  <label class="fila"><span><b>Atenuar las que me faltan</b>Las que ya tienes resaltan, como en una carpeta.</span><input type="checkbox" id="j-atenua"></label>
+  <button class="fila" id="j-serie"><span></span></button>
+  <button class="fila" id="j-lista"><span><b>Lista de lo que busco</b>En texto, para mandarla por mensaje o llevarla al tianguis.</span></button>
+  <button class="fila" id="j-collectr"><span><b>Exportar para Collectr</b>Un archivo con las que ya te salieron, para mandarlo por correo.</span></button>
+  <button class="fila" id="j-baja"><span><b>Guardar un respaldo</b>Un archivo con todo lo que has marcado.</span></button>
+  <label class="fila"><span><b>Restaurar un respaldo</b>Junta lo del archivo con lo que ya tienes aquí.</span><input type="file" id="j-sube" accept=".json,application/json"></label>
+  <p class="pie" id="j-pie"></p>
+</dialog>
 
-function log(tipo, m, detalle) {
-  if (!REGISTRO_URL || !CODIGO) return;
-  const body = JSON.stringify({k:"evento", codigo:CODIGO, tipo, sesion:SID, modeloId:m ? m.id : "", modelo:m ? full(m) : "", detalle:detalle || ""});
-  try {
-    if (navigator.sendBeacon && navigator.sendBeacon(REGISTRO_URL, new Blob([body], {type:"text/plain;charset=utf-8"}))) return;
-    fetch(REGISTRO_URL, {method:"POST", mode:"no-cors", keepalive:true, headers:{"Content-Type":"text/plain;charset=utf-8"}, body}).catch(() => {});
-  } catch (e) {}
-}
+<dialog id="juntos" aria-labelledby="s-tit">
+  <div class="a-tope"><h2 id="s-tit"></h2><button class="redondo" data-cierra aria-label="Cerrar"><svg><use href="#i-cerrar"/></svg></button></div>
+  <div id="s-cuerpo" aria-live="polite"></div>
+</dialog>
 
-function art(m) {
-  if (m.shape === "wrap") return '<svg viewBox="0 0 240 110" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" aria-hidden="true"><path d="M18 40Q120 14 222 40Q220 70 198 80Q160 94 132 80L120 68L108 80Q80 94 42 80Q20 70 18 40Z"/><circle cx="120" cy="34" r="4" fill="currentColor"/><path d="M18 40L4 36M222 40L236 36"/></svg>';
-  const lens = SHAPES[m.shape] || SHAPES.rect;
-  return `<svg viewBox="0 0 240 110" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" aria-hidden="true"><g>${lens}</g><g transform="translate(240 0) scale(-1 1)">${lens}</g><path d="M108 42Q120 32 132 42"/><path d="M22 34L6 32M218 34L234 32"/><circle cx="30" cy="36" r="3.5" fill="currentColor"/><circle cx="210" cy="36" r="3.5" fill="currentColor"/></svg>`;
-}
-function illus(m) { return `${art(m)}<figcaption>Ilustración de la forma · sin foto de este modelo</figcaption>`; }
-function pic(m) {
-  return m.img ? `<figure class="ph${m.dark ? " dark" : ""}" data-id="${m.id}"><img src="${esc(m.img)}" alt="${esc(m.alt)}" loading="lazy" referrerpolicy="no-referrer"></figure>`
-               : `<figure class="ph">${illus(m)}</figure>`;
-}
-document.addEventListener("error", e => {
-  const f = e.target.closest && e.target.closest("figure.ph[data-id]");
-  if (e.target.tagName === "IMG" && f) { const m = M.find(x => x.id === f.dataset.id); f.classList.remove("dark"); f.innerHTML = illus(m); }
-}, true);
+<dialog id="exporta" aria-labelledby="x-tit">
+  <div class="a-tope"><h2 id="x-tit">Exportar para Collectr</h2><button class="redondo" data-cierra aria-label="Cerrar"><svg><use href="#i-cerrar"/></svg></button></div>
+  <section class="nube" aria-live="polite">
+    <h3 id="x-cuantas"></h3>
+    <p>Van en inglés, Near Mint y sin reverse holo. Si alguna es distinta, corrígela en Collectr.</p>
+    <button class="boton" type="button" id="x-crea">Crear archivo</button>
+  </section>
+  <label class="fila" id="x-otra"><span><b>Incluir las que ya exporté</b>Si las mandas otra vez, se pueden duplicar en Collectr.</span><input type="checkbox" id="x-todo"></label>
+  <ol class="pasos">
+    <li>Al crear el archivo, elige tu app de correo.</li>
+    <li>Mándalo a <b>import@getcollectr.com</b> desde el correo de tu cuenta de Collectr. <button class="linea" type="button" id="x-copia">Copiar correo</button></li>
+    <li>Su equipo lo carga y te avisa. Según su página, tarda de 2 a 3 días hábiles.</li>
+  </ol>
+</dialog>
 
-function visible() {
-  const t = q.trim().toLowerCase();
-  return M.filter(m => (fCol === "Todos" || m.col === fCol) && (fGen === "Todas" || m.gen === fGen) &&
-    (!t || [m.name, m.col, m.gen, m.forma, m.desc, ...m.tags].join(" ").toLowerCase().includes(t)));
-}
+<div class="aviso" id="aviso" role="status" hidden><span></span><button hidden>Deshacer</button></div>
 
-function card(m) {
-  const s = SPEC[m.spec], on = sel && sel.id === m.id, c = cmp.includes(m.id);
-  return `<article class="card" tabindex="0" role="button" aria-pressed="${on}" data-id="${m.id}" aria-label="${esc(full(m))}">
-    <span class="badge${m.gen === "Gen 3" ? " g3" : ""}">${m.gen === "Meta" ? "Meta Glasses" : m.gen}</span><span class="tick" aria-hidden="true">✓</span>
-    ${pic(m)}
-    <div class="col">${m.col}</div>
-    <h3>${esc(m.name)} <small>${m.gen === "Meta" ? "" : "(" + m.gen + ")"}</small></h3>
-    <p class="desc">${esc(m.desc)}</p>
-    <div class="tags"><span>${m.forma}</span><span>${m.colores} ${m.colores === 1 ? "color" : "colores"}</span><span>${s.bat}</span><span>Video ${s.video.split(" ")[0]}</span>${m.tags.map(t => `<span>${t}</span>`).join("")}${m.warn ? `<span class="warn">${m.warn}</span>` : ""}</div>
-    <details class="spec" data-id="${m.id}"><summary>Ficha técnica</summary><dl>${SPECROWS.map(([k, l]) => `<dt>${l}</dt><dd>${s[k]}</dd>`).join("")}</dl></details>
-    <div class="foot"><div class="price"><b>desde ${money(m.precio)}</b><small>desde · referencia Meta Store MX</small></div>
-      <button class="btn cmp" type="button" data-cmp="${m.id}" aria-pressed="${c}">${c ? "✓ Comparando" : "Comparar"}</button>
-      <button class="btn${on ? " pri" : ""}" type="button" data-sel="${m.id}">${on ? "✓ Seleccionado" : "Seleccionar"}</button>
-      ${on ? '<a class="next" href="#lectura" data-next>Último paso: completar y enviar ↓</a>' : ""}</div>
-  </article>`;
-}
-
-function render() {
-  const v = visible();
-  $("#cards").innerHTML = v.length ? v.map(card).join("") :
-    '<p class="empty">No hay modelos con ese filtro. Prueba con “Todos” o busca solo “Wayfarer”.</p>';
-  $("#count").textContent = `${v.length} de ${M.length} modelos`;
-}
-
-function chips() {
-  $("#fcol").innerHTML = COLS.map(c => `<button type="button" data-col="${c}" aria-pressed="${fCol === c}">${c}</button>`).join("");
-  $("#fgen").innerHTML = GENS.map(([v, l]) => `<button type="button" data-gen="${v}" aria-pressed="${fGen === v}">${l}</button>`).join("");
-}
-
-function renderCmp() {
-  const ms = cmp.map(id => M.find(m => m.id === id));
-  $("#cmpcount").textContent = `${ms.length} de 3`;
-  if (!ms.length) { $("#cmpbody").innerHTML = '<p style="margin:0;color:var(--mute)">Marca «Comparar» en hasta 3 modelos para verlos lado a lado. Comparar no cambia tu selección.</p>'; return; }
-  const rows = [["Precio desde", m => money(m.precio)], ["Colección", m => m.col], ["Generación", m => genLabel(m)], ["Forma", m => m.forma], ["Colores", m => m.colores],
-    ...SPECROWS.map(([k, l]) => [l, m => SPEC[m.spec][k]])];
-  $("#cmpbody").innerHTML = `<div class="scroll"><table><thead><tr><th></th>${ms.map(m => `<th>${esc(m.name)}<br><small style="font:500 12.5px Inter;color:var(--mute)">${m.col} · ${genLabel(m)}</small></th>`).join("")}</tr></thead><tbody>${rows.map(([l, f]) => `<tr><th scope="row">${l}</th>${ms.map(m => `<td>${f(m)}</td>`).join("")}</tr>`).join("")}<tr><th></th>${ms.map(m => `<td><button class="btn" type="button" data-cmp="${m.id}">Quitar</button></td>`).join("")}</tr></tbody></table></div>`;
-}
-
-function fill() {
-  for (const k of Object.keys(OPC)) $("#" + k).innerHTML = OPC[k].map(o => `<option>${o}</option>`).join("");
-}
-
-function texto() {
-  if (!sel) return "Todavía no elijo un modelo del catálogo Ray-Ban | Meta.";
-  const n = $("#nombre").value.trim(), notas = $("#notas").value.trim();
-  const L = ["👓 Mi selección — Catálogo Ray-Ban | Meta", ""];
-  if (n) L.push("Quién elige: " + n);
-  L.push(`Modelo: ${full(sel)}`, `Forma: ${sel.forma} · ${sel.colores} ${sel.colores === 1 ? "color" : "colores"}`,
-    `Precio de referencia: desde ${money(sel.precio)} (Meta Store MX)`, "Color que quiero: " + $("#color").value,
-    "Lente: " + $("#lente").value, "Talla / ajuste: " + $("#talla").value, "Lo quiero para: " + $("#uso").value);
-  if (notas) L.push("Notas: " + notas);
-  return L.join("\n");
-}
-
-function update() {
-  const t = texto();
-  $("#txt").textContent = t;
-  $("#wa").href = "https://wa.me/?text=" + encodeURIComponent(t);
-  if (sel) {
-    $("#pvk").textContent = "Modelo elegido";
-    $("#pvn").textContent = full(sel);
-    $("#pvd").textContent = `${sel.forma} · ${sel.colores} ${sel.colores === 1 ? "color" : "colores"} · desde ${money(sel.precio)}`;
-    $("#barn").textContent = `${full(sel)} · desde ${money(sel.precio)}`;
-  } else {
-    $("#pvk").textContent = "Todavía no eliges uno";
-    $("#pvn").textContent = "—";
-    $("#pvd").textContent = "Toca “Seleccionar” en cualquier tarjeta del catálogo.";
-  }
-  $("#bar").classList.toggle("on", !!sel);
-  document.body.classList.toggle("hasbar", !!sel);
-  const listo = !!sel && enviado === texto();
-  $("#okmsg").style.display = "none";
-  $("#bar").classList.toggle("sent", listo);
-  $("#barcta").textContent = listo ? "✓ Enviada" : (enviado ? "Envía el cambio ↓" : "Último paso: enviar ↓");
-  const e = $("#estado");
-  e.classList.toggle("ok2", listo);
-  e.textContent = !sel ? "Primero elige un modelo en el catálogo." : listo ? "✓ Tu selección ya se envió. Si cambias algo, vuelve a enviarla."
-    : enviado ? "Cambiaste algo desde tu último envío: pulsa «Enviar mi selección» otra vez." : "Tu selección todavía no se ha enviado.";
-}
-
-let tt;
-function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("on"), 2600); }
-
-function choose(id) {
-  const m = M.find(x => x.id === id);
-  if (!m) return;
-  const changed = !sel || sel.id !== id;
-  sel = m;
-  render(); update();
-  if (changed) { log("seleccionar", m); toast("Elegido ✓ Último paso: baja y envía tu selección ↓"); }
-}
-
-function needModel() {
-  if (sel) return false;
-  toast("Primero selecciona un modelo ↑");
-  $("#catalogo").scrollIntoView({behavior:"smooth"});
-  return true;
-}
-
-$("#cards").addEventListener("click", e => {
-  if (e.target.closest("details") || e.target.closest("[data-next]")) return;
-  const c = e.target.closest("[data-cmp]");
-  if (c) { toggleCmp(c.dataset.cmp); return; }
-  const card = e.target.closest(".card");
-  if (card) choose(card.dataset.id);
-});
-$("#cards").addEventListener("keydown", e => {
-  if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("card")) { e.preventDefault(); choose(e.target.dataset.id); }
-});
-$("#cards").addEventListener("toggle", e => {
-  if (e.target.open) log("ver_modelo", M.find(m => m.id === e.target.dataset.id), "ficha");
-}, true);
-$("#cmpbody").addEventListener("click", e => { const c = e.target.closest("[data-cmp]"); if (c) toggleCmp(c.dataset.cmp); });
-
-function toggleCmp(id) {
-  if (cmp.includes(id)) cmp = cmp.filter(x => x !== id);
-  else {
-    if (cmp.length >= 3) { toast("Puedes comparar hasta 3 modelos"); return; }
-    cmp.push(id); log("comparar", M.find(m => m.id === id));
-    if (cmp.length === 1) toast("Agregado ✓ Míralo en «Comparar», abajo del catálogo");
-  }
-  render(); renderCmp();
-}
-
-$("#fcol").addEventListener("click", e => { const b = e.target.closest("button"); if (!b || b.dataset.col === fCol) return; fCol = b.dataset.col; chips(); render(); log("filtro", null, "colección: " + fCol); });
-$("#fgen").addEventListener("click", e => { const b = e.target.closest("button"); if (!b || b.dataset.gen === fGen) return; fGen = b.dataset.gen; chips(); render(); log("filtro", null, "generación: " + fGen); });
-let st;
-$("#q").addEventListener("input", e => { q = e.target.value; render(); clearTimeout(st); if (q.trim()) st = setTimeout(() => log("buscar", null, ""), 1200); });
-$("#f").addEventListener("input", update);
-const CAMPOS = {color:"color", lente:"lente", talla:"talla", uso:"uso"};
-$("#f").addEventListener("change", e => {
-  const k = CAMPOS[e.target.id];
-  if (k && sel) log("ver_modelo", sel, `${k}: ${e.target.value}`);
-});
-let escrito = {};
-for (const id of ["nombre", "notas"]) $("#" + id).addEventListener("change", e => {
-  if (sel && e.target.value.trim() && !escrito[id]) { escrito[id] = 1; log("ver_modelo", sel, id === "nombre" ? "escribió su nombre" : "escribió notas"); }
-});
-try {
-  new IntersectionObserver(es => {
-    if (es.some(x => x.isIntersecting) && sel && vistoForm !== sel.id) { vistoForm = sel.id; log("ver_modelo", sel, "llegó al formulario"); }
-  }, {threshold: 0.35}).observe($("#f"));
-} catch (e) {}
-$("#f").addEventListener("submit", e => e.preventDefault());
-
-$("#copiar").addEventListener("click", async () => {
-  if (needModel()) return;
-  const t = texto();
-  let ok = false;
-  try { await navigator.clipboard.writeText(t); ok = true; } catch (e) {}
-  if (!ok) {
-    const a = document.createElement("textarea"); a.value = t; a.setAttribute("readonly", ""); a.style.cssText = "position:fixed;opacity:0;top:0";
-    document.body.appendChild(a); a.select(); try { document.execCommand("copy"); } catch (e) {} a.remove();
-  }
-  toast("Copiado ✓ Pégalo donde quieras");
-  log("copiar", sel);
-});
-$("#wa").addEventListener("click", e => {
-  if (needModel()) { e.preventDefault(); return; }
-  $("#wa").href = "https://wa.me/?text=" + encodeURIComponent(texto());
-  log("whatsapp", sel);
-});
-$("#limpiar").addEventListener("click", () => {
-  sel = null; enviado = ""; $("#f").reset(); render(); update(); toast("Selección limpiada");
-});
-$("#enviar").addEventListener("click", async () => {
-  if (needModel()) return;
-  if (!REGISTRO_URL) { toast("El registro aún no está configurado"); return; }
-  const b = $("#enviar"); b.disabled = true; b.textContent = "Enviando…";
-  const d = {k:"eleccion", codigo:CODIGO, nombre:$("#nombre").value.trim(), modeloId:sel.id, modelo:sel.name, coleccion:sel.col, generacion:sel.gen,
-    color:$("#color").value, lente:$("#lente").value, talla:$("#talla").value, uso:$("#uso").value, notas:$("#notas").value.trim(),
-    precio:"desde " + money(sel.precio), texto:texto()};
-  try {
-    await fetch(REGISTRO_URL, {method:"POST", mode:"no-cors", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify(d)});
-    enviado = texto(); update();
-    $("#okmsg").style.display = "block"; toast("Tu selección quedó registrada ✓");
-    log("enviar", sel);
-  } catch (e) { toast("No se pudo enviar. Revisa tu conexión e intenta otra vez."); }
-  b.disabled = false; b.textContent = "Enviar mi selección";
-});
-
-const gens = [...new Set(M.map(m => m.gen).filter(g => g.startsWith("Gen")))].sort().map(g => g.slice(4));
-$("#stats").innerHTML = `<div><b>${M.length}</b><span>Modelos</span></div><div><b>${new Set(M.map(m => m.col)).size}</b><span>Colecciones</span></div><div><b>Gen ${gens.join(" · ")}</b><span>Generaciones</span></div>`;
-$("#lista").textContent = M.map(full).join(", ");
-fill(); chips(); render(); renderCmp(); update();
-
-const norm = c => String(c || "").trim().toUpperCase();
-async function hash(c) {
-  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(c));
-  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
-}
-async function abrir(c, recordar) {
-  if (!c || await hash(c) !== CODIGO_HASH) return false;
-  CODIGO = c;
-  if (recordar) { try { localStorage.setItem("codigo", c); } catch (e) {} }
-  document.body.classList.remove("locked");
-  log("visita", null, "");
-  return true;
-}
-$("#gateForm").addEventListener("submit", async e => {
-  e.preventDefault();
-  const ok = await abrir(norm($("#gateCode").value), true);
-  $("#gateErr").textContent = ok ? "" : "Ese código no es correcto.";
-});
-(async () => {
-  let guardado = "";
-  try { guardado = localStorage.getItem("codigo") || ""; } catch (e) {}
-  if (!(await abrir(norm(guardado), false))) $("#gateCode").focus();
-})();
-}
-</script>
+<script src="cartas.js?v=4"></script>
+<script src="brillo.js?v=4"></script>
+<script src="app.js?v=4"></script>
+<script src="nube.js?v=4"></script>
 </body>
 </html>
