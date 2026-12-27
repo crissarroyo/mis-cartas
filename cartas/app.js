@@ -61,7 +61,10 @@ function limpia(x) { // solo entra lo que tiene la forma correcta
   const r = {};
   if (x && typeof x === 'object') for (const k in x) {
     const d = x[k];
-    if (porClave.has(k) && d && typeof d === 'object') r[k] = { b: d.b ? 1 : 0, n: Math.min(999, Math.max(0, d.n | 0)), t: Number.isFinite(d.t) ? d.t : 1 };
+    if (porClave.has(k) && d && typeof d === 'object') {
+      r[k] = { b: d.b ? 1 : 0, n: Math.min(999, Math.max(0, d.n | 0)), t: Number.isFinite(d.t) ? d.t : 1 };
+      if (d.x > 0) r[k].x = Math.min(999, d.x | 0); // cuántas ya se exportaron a Collectr
+    }
   }
   return r;
 }
@@ -445,10 +448,12 @@ function pintaAjustes() {
   if (window.nube) nube.pinta();
 }
 $('j-atenua').onchange = e => { ui.atenua = e.target.checked; guardaUI(); document.body.classList.toggle('atenua', ui.atenua); };
+// Abre la hoja de compartir del celular; si no hay, hace lo otro. Devuelve falso si la persona canceló.
 async function comparte(datos, siNo) {
-  try { if (navigator.share && (!datos.files || (navigator.canShare && navigator.canShare(datos)))) { await navigator.share(datos); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-  siNo();
+  try { if (navigator.share && (!datos.files || (navigator.canShare && navigator.canShare(datos)))) { await navigator.share(datos); return true; } } catch (e) { if (e && e.name === 'AbortError') return false; }
+  siNo(); return true;
 }
+function descarga(f, nombre) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = nombre; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); }
 $('j-lista').onclick = () => {
   const partes = COL.map((c, s) => { const l = deCol[s].filter(x => de(x).b && !de(x).n); return l.length ? c.nom + '\n' + l.map(x => `- ${x.nom} ${x.num}`).join('\n') : ''; }).filter(Boolean);
   if (!partes.length) { avisa('Todavía no apartas cartas que te falten.'); return; }
@@ -457,7 +462,7 @@ $('j-lista').onclick = () => {
 };
 $('j-baja').onclick = () => {
   const nombre = `mis-cartas-${hoyEs()}.json`, txt = JSON.stringify({ app: 'mis-cartas', v: 1, fecha: new Date().toISOString(), cartas: E.cartas }), f = new File([txt], nombre, { type: 'application/json' });
-  comparte({ files: [f] }, () => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = nombre; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); avisa('Respaldo descargado'); });
+  comparte({ files: [f] }, () => { descarga(f, nombre); avisa('Respaldo descargado'); });
 };
 $('j-sube').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -467,6 +472,41 @@ $('j-sube').onchange = async e => {
     avisa(n.length ? `Respaldo restaurado: ${n.length} ${plural(n.length, 'carta', 'cartas')}` : 'Ese respaldo no traía nada más nuevo que lo de aquí');
   } catch (x) { avisa('Ese archivo no es un respaldo de tus cartas.'); }
 };
+
+/* ---------- Exportar para Collectr ---------- */
+// Collectr recibe por correo un CSV como el de la app de TCGplayer y lo carga su equipo. Lo que identifica a cada carta es su número en TCGplayer.
+const COLLECTR = 'import@getcollectr.com';
+const RAREZA_TCG = { c: 'Common', u: 'Uncommon', r: 'Rare', rr: 'Double Rare', ur: 'Ultra Rare', ir: 'Illustration Rare', sir: 'Special Illustration Rare', mhr: 'Mega Hyper Rare', fut: 'Futuristic Rare', rgb: 'RGB Rare', pik: 'Pikachu Rare', cla: 'Classic Collection', ene: 'Futuristic Rare' };
+const NOMBRE_TCG = { 716157: 'Metagross (Delta Species)', 716158: 'Genesect EX (Team Plasma)', 716198: 'Gengar (Prime)', 716199: 'Darkrai & Cresselia Legend (Top)', 716200: 'Darkrai & Cresselia Legend (Bottom)', 716202: 'N (Supporter)' };
+const coleccionTcg = c => c.rareza === 'cla' ? ['ME: 30th Celebration Classic Collection', '30C'] : c.rareza === 'ene' ? ['MEE: Mega Evolution Energies', 'MEE']
+  : [['ME: 30th Celebration', '30C'], ['ME04: Chaos Rising', 'CRI'], ['ME05: Pitch Black', 'PBL']][c.set];
+const porExportar = todo => cartas.map(c => [c, Math.max(0, de(c).n - (todo ? 0 : de(c).x || 0))]).filter(([, n]) => n);
+function csvCollectr(lista) {
+  const campo = v => /[",\r\n]/.test(v) ? '"' + String(v).replace(/"/g, '""') + '"' : v;
+  const filas = lista.map(([c, n]) => {
+    const nombre = NOMBRE_TCG[c.tcg] || c.nom, [col, clave] = coleccionTcg(c);
+    return [n, nombre, nombre, col, c.num, clave, c.set && /^[cu]$/.test(c.rareza) ? 'Normal' : 'Holofoil', 'Near Mint', 'English', RAREZA_TCG[c.rareza], c.tcg];
+  });
+  return [['Quantity', 'Name', 'Simple Name', 'Set', 'Card Number', 'Set Code', 'Printing', 'Condition', 'Language', 'Rarity', 'Product ID'], ...filas].map(f => f.map(campo).join(',')).join('\r\n') + '\r\n';
+}
+function pintaExporta() {
+  const todo = $('x-todo').checked, lista = porExportar(todo), n = lista.reduce((a, [, k]) => a + k, 0), ya = cartas.some(c => de(c).x);
+  $('x-otra').hidden = !ya; $('x-crea').disabled = !n;
+  $('x-cuantas').textContent = n ? `${n} ${plural(n, 'carta', 'cartas')}${ya && !todo ? plural(n, ' nueva', ' nuevas') : ''} por exportar`
+    : ya ? 'Ya exportaste todas las que tienes' : 'Primero marca las que ya te salieron';
+}
+$('j-collectr').onclick = () => { $('x-todo').checked = false; pintaExporta(); $('exporta').showModal(); };
+$('x-todo').onchange = pintaExporta;
+$('x-copia').onclick = async () => { try { await navigator.clipboard.writeText(COLLECTR); avisa('Correo copiado'); } catch (e) { avisa('No se pudo copiar. El correo es ' + COLLECTR); } };
+$('x-crea').onclick = async () => {
+  const lista = porExportar($('x-todo').checked), nombre = `mis-cartas-collectr-${hoyEs()}.csv`, f = new File([csvCollectr(lista)], nombre, { type: 'text/csv' });
+  if (!lista.length || !await comparte({ files: [f] }, () => descarga(f, nombre))) return;
+  const t = Date.now();
+  for (const [c] of lista) E.cartas[c.k] = { ...de(c), x: de(c).n, t };
+  guarda(); if (window.nube) nube.sube(...lista.map(([c]) => c.k));
+  $('x-todo').checked = false; pintaExporta(); avisa(`Archivo listo. Mándalo a ${COLLECTR}`);
+};
+
 for (const b of document.querySelectorAll('[data-cierra]')) b.onclick = () => b.closest('dialog').close();
 for (const d of document.querySelectorAll('dialog')) d.addEventListener('close', () => { const a = $('aviso'); if (a.parentNode === d) { a.hidden = true; document.body.append(a); } });
 

@@ -2,7 +2,7 @@
 // Guardado en la cuenta de Google (Firebase). Es opcional: sin sesión, todo sigue en el aparato.
 // Cada quien lee y escribe solo su propio documento: colecciones/{su cuenta}. Lo cuidan las reglas de la base.
 window.nube = (() => {
-  const CFG = { apiKey: 'AIzaSyA4NaZKox0OWoN0miQFdmb2J8SV29sRQhs', authDomain: 'refugio-7.firebaseapp.com', projectId: 'refugio-7', appId: '1:680250068102:web:050507df315643ae6ed507' };
+  const CFG = { apiKey: 'AIzaSyDMAZbLlMrwwygPI-2m6fszxyJlyniF3zY', authDomain: 'mis-cartas-tcg.firebaseapp.com', projectId: 'mis-cartas-tcg', appId: '1:858897879188:web:dfe5c293a1a45bed522481' };
   const CDN = 'https://www.gstatic.com/firebasejs/10.14.1/', RECUERDA = 'mis-cartas-nube';
   let auth = null, db = null, yo = null, listo = null, corta = null, subeT = 0, subiendo = false, error = '', aldia = false;
   const pend = new Set();
