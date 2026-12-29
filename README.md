@@ -1,6 +1,6 @@
 # Mis cartas Pokémon
 
-Catálogo personal de 30 aniversario, Chaos Rising y Pitch Black (441 cartas): buscar una carta, apartar las que quieres y marcar las que ya te salieron.
+Catálogo personal de 30 aniversario, Chaos Rising, Pitch Black y Delta Reign (582 cartas): buscar una carta, apartar las que quieres y marcar las que ya te salieron.
 
 Página: https://crissarroyo.github.io/mis-cartas/
 

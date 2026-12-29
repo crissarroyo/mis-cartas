@@ -5,7 +5,8 @@
 const COL = [
   { id: '30', nom: '30 aniversario', carpeta: '30th', den: '/128', color: '#ffd400' },
   { id: 'cri', nom: 'Chaos Rising', carpeta: 'me04', den: '/086', color: '#0b57d0' },
-  { id: 'pbl', nom: 'Pitch Black', carpeta: 'me05', den: '/084', color: '#c8102e' }
+  { id: 'pbl', nom: 'Pitch Black', carpeta: 'me05', den: '/084', color: '#c8102e' },
+  { id: 'dlr', nom: 'Delta Reign', carpeta: 'me06', den: '/103', color: '#00805a' }
 ];
 // clave: [en los filtros, nombre completo, qué tan rara es]
 const RAREZA = {
@@ -15,11 +16,13 @@ const RAREZA = {
   fut: ['Futuristas', 'Futurista', 10], mhr: ['Dorada', 'Hiperrara dorada', 11], rgb: ['Mew RGB', 'Rara RGB', 12]
 };
 const TIPO = { planta: 'Planta', fuego: 'Fuego', agua: 'Agua', rayo: 'Rayo', psiquico: 'Psíquico', lucha: 'Lucha', oscuro: 'Oscuridad', metal: 'Metal', dragon: 'Dragón', incoloro: 'Incoloro', hada: 'Hada', partidario: 'Partidario', objeto: 'Objeto', estadio: 'Estadio', herramienta: 'Herramienta' };
-// En cuántos sobres sale una carta en particular (muestras de TCGplayer; la RGB, de un conteo de 4,063 sobres)
+// En cuántos sobres sale una carta en particular (muestras de TCGplayer; la RGB, de un conteo de 4,063 sobres).
+// Delta Reign: conteo de 2,152 sobres abiertos en YouTube. Ahí solo salieron 3 doradas, así que esa se estima con las tres colecciones anteriores.
 const UNO_DE = [
   { rr: 57, ir: 91, sir: 205, fut: 240, rgb: 12189, cla: 300, pik: 30, ene: 8 },
   { rr: 49, ur: 217, ir: 103, sir: 496, mhr: 956 },
-  { rr: 48, ur: 217, ir: 100, sir: 480, mhr: 1081 }
+  { rr: 48, ur: 217, ir: 100, sir: 480, mhr: 1081 },
+  { rr: 48, ur: 214, ir: 123, sir: 497, mhr: 1100 }
 ];
 const ESPECIAL = new Set(['ur', 'ir', 'sir', 'fut', 'mhr', 'rgb', 'cla']);
 const PESO = 19.85;
@@ -31,6 +34,8 @@ const miles = n => Math.round(n).toLocaleString('es-MX');
 const pesos = usd => '$' + miles(Math.max(1, usd * PESO));
 const llano = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9/]+/g, ' ').trim();
 const plural = (n, uno, varios) => n === 1 ? uno : varios;
+// En el celular, el nombre de cada colección va en dos líneas para que quepan las cuatro
+const dosLineas = s => s.split(' ').map(p => `<span>${p}</span>`).join(' ');
 const calma = matchMedia('(prefers-reduced-motion: reduce)');
 
 const cartas = CARTAS.map((x, i) => {
@@ -229,7 +234,7 @@ function pintaFiltros() {
 function conScroll(id, f) { const e = $(id), x = e.scrollLeft; f(); e.scrollLeft = x; }
 function cambiaCol(s) { ui.col = s; const hay = new Set(deCol[s].map(c => c.rareza)); ui.rarezas = ui.rarezas.filter(r => hay.has(r)); guardaUI(); $('estados').scrollLeft = $('rarezas').scrollLeft = 0; pinta(); }
 
-$('tabs').innerHTML = COL.map((c, s) => `<button type="button" role="tab" data-col="${s}" aria-controls="reja">${c.nom}</button>`).join('');
+$('tabs').innerHTML = COL.map((c, s) => `<button type="button" role="tab" data-col="${s}" aria-controls="reja">${dosLineas(c.nom)}</button>`).join('');
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) cambiaCol(+b.dataset.col); };
 $('tabs').onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { cambiaCol((ui.col + d + 3) % 3); $('tabs').children[ui.col].focus(); } };
 $('estados').onclick = e => { const b = e.target.closest('button'); if (!b) return; ui.estado = b.dataset.estado; guardaUI(); conScroll('estados', pintaFiltros); pintaReja(); };
@@ -389,7 +394,7 @@ function abreAlta() {
 }
 function pintaAlta() {
   $('alta').style.setProperty('--c', COL[alta.col].color); $('alta').style.setProperty('--ct', alta.col ? '#fff' : '#191300');
-  $('a-col').innerHTML = COL.map((c, s) => `<button type="button" data-s="${s}" aria-pressed="${s === alta.col}">${c.nom}</button>`).join('');
+  $('a-col').innerHTML = COL.map((c, s) => `<button type="button" data-s="${s}" aria-pressed="${s === alta.col}">${dosLineas(c.nom)}</button>`).join('');
   $('a-den').textContent = COL[alta.col].den;
   const g = alta.col ? [] : ['pik', 'cla', 'ene', 'rgb'];
   $('a-grupos').hidden = !g.length;
@@ -485,14 +490,16 @@ $('j-sube').onchange = async e => {
 // Collectr recibe por correo un CSV como el de la app de TCGplayer y lo carga su equipo. Lo que identifica a cada carta es su número en TCGplayer.
 const COLLECTR = 'import@getcollectr.com';
 const RAREZA_TCG = { c: 'Common', u: 'Uncommon', r: 'Rare', rr: 'Double Rare', ur: 'Ultra Rare', ir: 'Illustration Rare', sir: 'Special Illustration Rare', mhr: 'Mega Hyper Rare', fut: 'Futuristic Rare', rgb: 'RGB Rare', pik: 'Pikachu Rare', cla: 'Classic Collection', ene: 'Futuristic Rare' };
-const NOMBRE_TCG = { 716157: 'Metagross (Delta Species)', 716158: 'Genesect EX (Team Plasma)', 716198: 'Gengar (Prime)', 716199: 'Darkrai & Cresselia Legend (Top)', 716200: 'Darkrai & Cresselia Legend (Bottom)', 716202: 'N (Supporter)' };
+const NOMBRE_TCG = { 716157: 'Metagross (Delta Species)', 716158: 'Genesect EX (Team Plasma)', 716198: 'Gengar (Prime)', 716199: 'Darkrai & Cresselia Legend (Top)', 716200: 'Darkrai & Cresselia Legend (Bottom)', 716202: 'N (Supporter)',
+  726550: 'Legendary Pyroduct (Left)', 726722: 'Legendary Pyroduct (Right)', 726551: 'Legendary Summit (Left)', 726721: 'Legendary Summit (Right)', 726786: 'Legendary Trench (Left)', 726552: 'Legendary Trench (Right)',
+  693458: 'Bubbly W Energy', 693506: 'Magnetic M Energy', 693527: 'Nitro R Energy', 728057: 'Bubbly W Energy', 728058: 'Growing G Energy', 728059: 'Nitro R Energy' };
 const coleccionTcg = c => c.rareza === 'cla' ? ['ME: 30th Celebration Classic Collection', '30C'] : c.rareza === 'ene' ? ['MEE: Mega Evolution Energies', 'MEE']
-  : [['ME: 30th Celebration', '30C'], ['ME04: Chaos Rising', 'CRI'], ['ME05: Pitch Black', 'PBL']][c.set];
+  : [['ME: 30th Celebration', '30C'], ['ME04: Chaos Rising', 'CRI'], ['ME05: Pitch Black', 'PBL'], ['ME06: Delta Reign', 'DLR']][c.set];
 const porExportar = todo => cartas.map(c => [c, Math.max(0, de(c).n - (todo ? 0 : de(c).x || 0))]).filter(([, n]) => n);
 function csvCollectr(lista) {
   const campo = v => /[",\r\n]/.test(v) ? '"' + String(v).replace(/"/g, '""') + '"' : v;
   const filas = lista.map(([c, n]) => {
-    const nombre = NOMBRE_TCG[c.tcg] || c.nom, [col, clave] = coleccionTcg(c);
+    const nombre = NOMBRE_TCG[c.tcg] || c.nom.replace(/é/g, 'e').replace('♀', ' F'), [col, clave] = coleccionTcg(c);
     return [n, nombre, nombre, col, c.num, clave, c.set && /^[cu]$/.test(c.rareza) ? 'Normal' : 'Holofoil', 'Near Mint', 'English', RAREZA_TCG[c.rareza], c.tcg];
   });
   return [['Quantity', 'Name', 'Simple Name', 'Set', 'Card Number', 'Set Code', 'Printing', 'Condition', 'Language', 'Rarity', 'Product ID'], ...filas].map(f => f.map(campo).join(',')).join('\r\n') + '\r\n';
