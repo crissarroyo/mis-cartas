@@ -88,8 +88,12 @@ function junta(otras) {
 let guardaT = 0;
 function guarda() {
   if (!ponLS(LLAVE, E)) avisa('Este navegador no está dejando guardar. Entra con Google o guarda un respaldo.');
-  clearTimeout(guardaT); guardaT = setTimeout(() => gemela.pon(E), 250);
+  clearTimeout(guardaT); guardaT = setTimeout(gemelaYa, 250);
 }
+function gemelaYa() { clearTimeout(guardaT); guardaT = 0; gemela.pon(E); }
+// Si cierras la página justo después de marcar, la copia gemela se escribe en ese momento
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && guardaT) gemelaYa(); });
+addEventListener('pagehide', () => { if (guardaT) gemelaYa(); });
 const de = c => E.cartas[c.k] || { b: 0, n: 0, t: 0 };
 // La hora de cada marca nunca va para atrás: si un celular trae el reloj adelantado, el otro de todos modos puede corregirla
 const cuando = c => Math.max(Date.now(), de(c).t + 1);
@@ -122,16 +126,19 @@ function palomea(c) {
 }
 
 /* ---------- Ilustraciones ---------- */
+// Primero TCGdex y, si falla, TCGplayer. En las doradas va al revés: solo la de TCGplayer trae las líneas grabadas de la carta.
 function fuentes(c, grande) {
   const t = `https://tcgplayer-cdn.tcgplayer.com/product/${c.tcg}_${grande ? 'in_1000x1000' : '400w'}.jpg`;
-  return /^\d+$/.test(c.id) ? [`https://assets.tcgdex.net/en/me/${COL[c.set].carpeta}/${c.id}/${grande ? 'high' : 'low'}.webp`, t] : [t];
+  if (!/^\d+$/.test(c.id)) return [t];
+  const d = `https://assets.tcgdex.net/en/me/${COL[c.set].carpeta}/${c.id}/${grande ? 'high' : 'low'}.webp`;
+  return c.rareza === 'mhr' ? [t, d] : [d, t];
 }
 function imagen(c) {
   const img = new Image(), f = fuentes(c, false); let i = 0;
   img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.referrerPolicy = 'no-referrer'; img.draggable = false;
   img.onload = () => img.classList.add('ya');
   img.onerror = () => { if (++i < f.length) { img.removeAttribute('srcset'); img.src = f[i]; } };
-  if (f.length > 1) { img.sizes = '(min-width: 760px) 164px, 31vw'; img.srcset = `${f[0]} 245w, ${fuentes(c, true)[0]} 600w`; }
+  if (f.length > 1) { img.sizes = '(min-width: 760px) 164px, 31vw'; img.srcset = `${f[0]} ${c.rareza === 'mhr' ? 400 : 245}w, ${fuentes(c, true)[0]} 600w`; }
   img.src = f[0];
   return img;
 }
@@ -633,7 +640,7 @@ const guardado = leeLS(LLAVE); toma(guardado);
 pinta(); pintaGiro(); saluda(); propone(); addEventListener('hashchange', propone);
 // La copia gemela solo se junta si es de la misma colección; si el navegador borró lo demás, la recupera
 gemela.lee().then(x => {
-  if (!x || x.v !== 1) return;
+  if (!x || x.v !== 1) { if (Object.keys(E.cartas).length) gemela.pon(E); return; }
   const suyo = x.dueno || '';
   if (suyo !== E.dueno) {
     if (guardado) return;
@@ -641,6 +648,7 @@ gemela.lee().then(x => {
     toma(x); guarda(); pinta(); if (enSerie()) abreSerie(claveSerie()); return;
   }
   const n = junta(x.cartas); if (n.length) { guarda(); pinta(); }
+  else if (JSON.stringify(x.cartas) !== JSON.stringify(E.cartas)) gemela.pon(E); // se había quedado atrás
 });
 // Otra pestaña del mismo navegador
 addEventListener('storage', e => {
