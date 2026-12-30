@@ -1,6 +1,6 @@
 # Mis cartas Pokémon
 
-Catálogo personal de 30 aniversario, Chaos Rising, Pitch Black, Delta Reign, Black Bolt, White Flare y las promos de Mega Evolución (1,044 cartas): buscar una carta, apartar las que quieres y marcar las que ya te salieron, en qué versión y cuántas copias tienes.
+Catálogo personal de 30 aniversario, Perfect Order, Chaos Rising, Pitch Black, Delta Reign, Black Bolt, White Flare y las promos de Mega Evolución (1,168 cartas): buscar una carta, apartar las que quieres y marcar las que ya te salieron, en qué versión y cuántas copias tienes.
 
 Página: https://crissarroyo.github.io/mis-cartas/
 
@@ -19,7 +19,7 @@ Lo de la nube está en el proyecto `mis-cartas-tcg` de Firebase, con el plan sin
 ## Archivos
 
 - `cartas.js`: la lista de cartas con rareza, versiones, precio de referencia de cada una e ilustración.
-- `app.js`: la página.
+- `app.js`: la página. Las colecciones están al principio, en `COL`.
 - `brillo.js`: el brillo y el movimiento 3D.
 - `nube.js`: cuenta de Google y colección compartida.
 

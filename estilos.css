@@ -254,10 +254,8 @@ dialog h2{font-size:26px;line-height:1.1;font-weight:800;font-stretch:108%;text-
 }
 @media (min-width:760px){
   h1{font-size:38px}
-  .tabs{height:48px}
-  .tabs button{flex:0 1 200px;height:41px;padding:0 6px;font-size:16px;font-stretch:96%}
-  .tabs button[aria-selected=true]{height:48px}
-  .tabs span,.mini span{display:inline}
+  .tabs button{flex:1 1 84px}
+  .mini span{display:inline}
   .buscador .campo{max-width:460px}
   .chips{flex-wrap:wrap}
 }
@@ -270,3 +268,10 @@ dialog h2{font-size:26px;line-height:1.1;font-weight:800;font-stretch:108%;text-
 }
 @media (max-height:640px) and (max-width:899px){.carta3d{min-width:150px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* Con lugar de sobra, los nombres de las colecciones van en un renglón */
+@media (min-width:1080px){
+  .tabs{height:48px}
+  .tabs button{flex:0 1 200px;height:41px;padding:0 6px;font-size:16px;font-stretch:96%}
+  .tabs button[aria-selected=true]{height:48px}
+  .tabs span{display:inline}
+}

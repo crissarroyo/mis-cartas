@@ -2,17 +2,23 @@
 // Catálogo de cartas: buscar, apartar las que busco y marcar las que ya salieron, con cuántas copias hay de cada versión.
 // Todo se guarda en el aparato al instante; con cuenta de Google o en una colección compartida, también en la nube (nube.js).
 
-// dex: carpeta de las ilustraciones en TCGdex, que no tiene las de las promos. tinta: color de las letras sobre el de la colección
+// Agregar una colección es sumar un renglón aquí y sus cartas en cartas.js, en el mismo orden.
+// dex: carpeta de las ilustraciones en TCGdex, que no tiene las de las promos. tinta: color de las letras sobre el de la colección.
+// tcg: su nombre y su clave en TCGplayer. uno: en cuántos sobres sale una carta en particular (muestras de TCGplayer).
 const COL = [
-  { id: '30', nom: '30 aniversario', dex: 'me/30th', den: '/128', color: '#ffd400', tinta: '#191300' },
-  { id: 'cri', nom: 'Chaos Rising', dex: 'me/me04', den: '/086', color: '#0b57d0', tinta: '#fff' },
-  { id: 'pbl', nom: 'Pitch Black', dex: 'me/me05', den: '/084', color: '#c8102e', tinta: '#fff' },
-  { id: 'dlr', nom: 'Delta Reign', dex: 'me/me06', den: '/103', color: '#00805a', tinta: '#fff' },
-  { id: 'blk', nom: 'Black Bolt', dex: 'sv/sv10.5b', den: '/086', color: '#2a2d36', tinta: '#fff' },
-  { id: 'wht', nom: 'White Flare', dex: 'sv/sv10.5w', den: '/086', color: '#d3dae6', tinta: '#14161a' },
-  { id: 'mep', nom: 'Promos', dex: '', den: 'promo', color: '#6a2bd9', tinta: '#fff' }
+  // La RGB sale de un conteo de 4,063 sobres
+  { id: '30', nom: '30 aniversario', dex: 'me/30th', den: '/128', color: '#ffd400', tinta: '#191300', tcg: ['ME: 30th Celebration', '30C'], uno: { rr: 57, ir: 91, sir: 205, fut: 240, rgb: 12189, cla: 300, pik: 30, ene: 8 } },
+  { id: 'por', nom: 'Perfect Order', dex: 'me/me03', den: '/088', color: '#8ed12f', tinta: '#10180a', tcg: ['ME03: Perfect Order', 'POR'], uno: { rr: 43, ur: 211, ir: 98, sir: 487, mhr: 1786 } },
+  { id: 'cri', nom: 'Chaos Rising', dex: 'me/me04', den: '/086', color: '#0b57d0', tinta: '#fff', tcg: ['ME04: Chaos Rising', 'CRI'], uno: { rr: 49, ur: 217, ir: 103, sir: 496, mhr: 956 } },
+  { id: 'pbl', nom: 'Pitch Black', dex: 'me/me05', den: '/084', color: '#c8102e', tinta: '#fff', tcg: ['ME05: Pitch Black', 'PBL'], uno: { rr: 48, ur: 217, ir: 100, sir: 480, mhr: 1081 } },
+  // Conteo de 2,152 sobres abiertos en YouTube. Solo salieron 3 doradas, así que esa se estima con las tres colecciones anteriores
+  { id: 'dlr', nom: 'Delta Reign', dex: 'me/me06', den: '/103', color: '#00805a', tinta: '#fff', tcg: ['ME06: Delta Reign', 'DLR'], uno: { rr: 48, ur: 214, ir: 123, sir: 497, mhr: 1100 } },
+  // Poco más de 700 sobres, entre las cartas que trae cada una. No salió ninguna Black White: va sin dato
+  { id: 'blk', nom: 'Black Bolt', dex: 'sv/sv10.5b', den: '/086', color: '#2a2d36', tinta: '#fff', tcg: ['SV: Black Bolt', 'BLK'], uno: { rr: 28, ur: 137, ir: 421, sir: 560, p: 262, m: 1401 } },
+  { id: 'wht', nom: 'White Flare', dex: 'sv/sv10.5w', den: '/086', color: '#d3dae6', tinta: '#14161a', tcg: ['SV: White Flare', 'WHT'], uno: { rr: 28, ur: 137, ir: 427, sir: 560, p: 262, m: 1401 } },
+  { id: 'mep', nom: 'Promos', dex: '', den: 'promo', color: '#6a2bd9', tinta: '#fff', tcg: ['ME: Mega Evolution Promo', 'MEP'], uno: {} }
 ];
-const PROMOS = 6;
+const PROMOS = COL.findIndex(c => c.id === 'mep');
 // clave: [en los filtros, nombre completo, qué tan rara es]
 const RAREZA = {
   c: ['Comunes', 'Común', 0], u: ['Infrecuentes', 'Infrecuente', 1], ene: ['Energías', 'Energía básica', 2], r: ['Raras', 'Rara', 3], pro: ['Promos', 'Promo', 4],
@@ -23,18 +29,6 @@ const RAREZA = {
 // Versiones de una misma carta: la normal y las que brillan. [en los renglones, una, varias]
 const VERSION = { n: ['Normal', 'normal', 'normales'], b: ['Brillosa', 'brillosa', 'brillosas'], p: ['Poké Ball', 'versión Poké Ball', 'Poké Ball'], m: ['Master Ball', 'versión Master Ball', 'Master Ball'] };
 const TIPO = { planta: 'Planta', fuego: 'Fuego', agua: 'Agua', rayo: 'Rayo', psiquico: 'Psíquico', lucha: 'Lucha', oscuro: 'Oscuridad', metal: 'Metal', dragon: 'Dragón', incoloro: 'Incoloro', hada: 'Hada', partidario: 'Partidario', objeto: 'Objeto', estadio: 'Estadio', herramienta: 'Herramienta', energia: 'Energía especial' };
-// En cuántos sobres sale una carta en particular (muestras de TCGplayer; la RGB, de un conteo de 4,063 sobres).
-// Delta Reign: conteo de 2,152 sobres abiertos en YouTube. Ahí solo salieron 3 doradas, así que esa se estima con las tres colecciones anteriores.
-const UNO_DE = [
-  { rr: 57, ir: 91, sir: 205, fut: 240, rgb: 12189, cla: 300, pik: 30, ene: 8 },
-  { rr: 49, ur: 217, ir: 103, sir: 496, mhr: 956 },
-  { rr: 48, ur: 217, ir: 100, sir: 480, mhr: 1081 },
-  { rr: 48, ur: 214, ir: 123, sir: 497, mhr: 1100 },
-  // Black Bolt y White Flare: poco más de 700 sobres abiertos por TCGplayer, entre las cartas que trae cada una. No les salió ninguna Black White: va sin dato.
-  { rr: 28, ur: 137, ir: 421, sir: 560, p: 262, m: 1401 },
-  { rr: 28, ur: 137, ir: 427, sir: 560, p: 262, m: 1401 },
-  {}
-];
 const ESPECIAL = new Set(['ur', 'ir', 'sir', 'fut', 'mhr', 'bw', 'rgb', 'cla']);
 const PESO = 19.85;
 
@@ -250,9 +244,10 @@ function refresca(c) {
 
 /* ---------- Filtros ---------- */
 const ui = Object.assign({ col: 0, estado: 'todas', rarezas: [], orden: 'num', atenua: false, giro: false }, leeLS(LLAVE_UI) || {});
-if (!COL[ui.col]) ui.col = 0;
+// La colección abierta se recuerda por su clave. Antes de Perfect Order se guardaba solo su lugar
+ui.col = Math.max(0, COL.findIndex(c => c.id === (ui.id || ['30', 'cri', 'pbl', 'dlr', 'blk', 'wht', 'mep'][ui.col])));
 if (ui.estado === 'brillosas' && !hayBrillosas[ui.col]) ui.estado = 'todas';
-const guardaUI = () => ponLS(LLAVE_UI, ui);
+const guardaUI = () => { ui.id = COL[ui.col].id; ponLS(LLAVE_UI, ui); };
 const ESTADOS = [
   ['todas', 'Todas', () => true], ['busco', 'Las que busco', c => de(c).b, 'Las que buscamos'], ['tengo', 'Ya me salieron', c => de(c).n > 0, 'Ya nos salieron'],
   ['faltan', 'Me faltan', c => !de(c).n, 'Nos faltan'], ['brillosas', 'Brillosas', c => brillan(c) > 0], ['repetidas', 'Repetidas', c => copias(c).some(n => n > 1)]
@@ -409,7 +404,7 @@ function ponCarta(c, mini, i) {
   ponVersion(i !== undefined ? i : Math.max(0, copias(c).findIndex(n => n > 0)));
 }
 function ponVersion(i) {
-  const c = visor.c, v = c.ver[visor.i = i], varias = c.ver.length > 1, u = UNO_DE[c.set][i ? v.id : c.rareza], sale = u ? `1 de ${miles(u)} sobres` : '';
+  const c = visor.c, v = c.ver[visor.i = i], varias = c.ver.length > 1, u = COL[c.set].uno[i ? v.id : c.rareza], sale = u ? `1 de ${miles(u)} sobres` : '';
   const d = varias ? [] : [['Vale', `≈\u00a0${pesos(c.usd)}`]];
   if (sale && !varias) d.push(['Sale en', sale]);
   if (c.ilus && !varias) d.push(['Ilustra', c.ilus]);
@@ -609,7 +604,7 @@ const NOMBRE_TCG = { 716157: 'Metagross (Delta Species)', 716158: 'Genesect EX (
   726550: 'Legendary Pyroduct (Left)', 726722: 'Legendary Pyroduct (Right)', 726551: 'Legendary Summit (Left)', 726721: 'Legendary Summit (Right)', 726786: 'Legendary Trench (Left)', 726552: 'Legendary Trench (Right)',
   693458: 'Bubbly W Energy', 693506: 'Magnetic M Energy', 693527: 'Nitro R Energy', 728057: 'Bubbly W Energy', 728058: 'Growing G Energy', 728059: 'Nitro R Energy' };
 const coleccionTcg = c => c.rareza === 'cla' ? ['ME: 30th Celebration Classic Collection', '30C'] : c.rareza === 'ene' ? ['MEE: Mega Evolution Energies', 'MEE']
-  : [['ME: 30th Celebration', '30C'], ['ME04: Chaos Rising', 'CRI'], ['ME05: Pitch Black', 'PBL'], ['ME06: Delta Reign', 'DLR'], ['SV: Black Bolt', 'BLK'], ['SV: White Flare', 'WHT'], ['ME: Mega Evolution Promo', 'MEP']][c.set];
+  : COL[c.set].tcg;
 const nombreTcg = c => NOMBRE_TCG[c.tcg] || c.nom.replace(/é/g, 'e').replace('♀', ' F') + (c.set === PROMOS ? ' - ' + c.id : '');
 const impresion = (c, i) => c.ver[i].id === 'b' ? 'Reverse Holofoil' : !i && c.set && /^[cu]$/.test(c.rareza) ? 'Normal' : 'Holofoil';
 // Cada renglón: carta, versión y cuántas faltan por mandar
