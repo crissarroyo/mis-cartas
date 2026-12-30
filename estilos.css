@@ -101,12 +101,16 @@ h1{font-size:30px;line-height:1.05;font-weight:800;font-stretch:118%;letter-spac
 .c-tope b{display:block;font-size:20px;font-weight:800;line-height:1.15}
 .c-tope span{color:var(--suave);font-size:15px}
 .contando .salio{display:none}
-.version{display:flex;align-items:center;justify-content:space-between;gap:12px;height:57px;border-top:1px solid var(--linea)}
-.cual{flex:1;align-self:stretch;display:flex;align-items:center;gap:9px;padding:0;border:0;background:none;color:inherit;text-align:start;font-size:17px}
-.cual::before{content:'';flex:none;width:14px;height:14px;border-radius:50%;background:var(--iris);box-shadow:inset 0 0 0 1px rgb(0 0 0/.18)}
-.de-n .cual::before{background:none;box-shadow:inset 0 0 0 2px var(--suave)}
-.cual b{font-weight:700}
-.cual small{color:var(--suave);font-size:15px;white-space:nowrap}
+.version{display:flex;align-items:center;justify-content:space-between;gap:12px;height:58px;border-top:1px solid var(--linea)}
+.cual{flex:1;align-self:stretch;display:flex;align-items:center;gap:11px;padding:0;border:0;background:none;color:inherit;text-align:start;font-size:17px}
+/* Una carta en miniatura: lo de color es la parte que brilla en esa versión */
+.cual::before{content:'';flex:none;width:17px;height:24px;border-radius:3px;background:var(--dibujo) 50% 3px/11px 8px no-repeat,var(--carta);box-shadow:0 0 0 1px color-mix(in srgb,var(--tinta) 22%,transparent)}
+.version{--color:linear-gradient(118deg,#12b3ea,#8a63ff 38%,#ff56ae 66%,#ffb321);--dibujo:linear-gradient(#8b8f98,#8b8f98);--carta:light-dark(#ecedf0,#d9dbe0)}
+.de-h,.de-c,.de-g,.de-e,.de-w,.de-t{--dibujo:var(--color)}
+.de-r,.de-a,.de-o{--carta:var(--color);--dibujo:linear-gradient(#f4f4f6,#f4f4f6)}
+.de-p,.de-m,.de-i,.de-j,.de-k,.de-s,.de-d{--dibujo:var(--color);--carta:var(--color)}
+.cual b{display:block;font-weight:700;line-height:1.15}
+.cual small{display:block;color:var(--suave);font-size:15px;line-height:1.25;white-space:nowrap}
 .paso{display:flex;align-items:center}
 .paso button{width:46px;height:46px;border:0;border-radius:50%;background:var(--panel);font-size:25px;font-weight:600;line-height:1}
 .paso button:active{transform:scale(.92)}
@@ -197,11 +201,10 @@ dialog h2{font-size:26px;line-height:1.1;font-weight:800;font-stretch:108%;text-
 .cuales{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
 .cuales>:last-child:nth-child(odd){grid-column:1/-1}
 .me+.cuales{margin-top:6px}
-.cuales .boton{height:50px;padding:0 6px;font-size:16px;gap:6px}
+.cuales .boton{height:50px;padding:0 6px;font-size:16px;font-stretch:92%;line-height:1.05;gap:6px}
 .cuales svg{width:19px;height:19px}
-.cuales .de-b{background:var(--iris);color:#101010}
-.cuales .de-b svg{fill:currentColor;stroke:none}
-.cuales .de-p,.cuales .de-m{background:var(--panel);color:var(--tinta)}
+.cuales .boton:not(.de-base){background:var(--panel);color:var(--tinta)}
+.cuales .boton.de-r{background:var(--iris);color:#101010}
 .otras{margin-top:18px}
 .otras p{color:var(--suave);font-size:15px;margin-bottom:8px}
 .tira{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:6px}
@@ -247,7 +250,6 @@ dialog h2{font-size:26px;line-height:1.1;font-weight:800;font-stretch:108%;text-
 @media (max-width:429px){
   .cuales .boton{font-size:15px;font-stretch:90%}
 }
-@media (max-width:379px){.cuales .boton:not(:only-child) svg{display:none}}
 @media (max-width:349px){.cuales{grid-template-columns:1fr}}
 @media (max-width:374px){
   .tabs button,.mini button{font-size:14px;font-stretch:80%}
@@ -268,10 +270,11 @@ dialog h2{font-size:26px;line-height:1.1;font-weight:800;font-stretch:108%;text-
 }
 @media (max-height:640px) and (max-width:899px){.carta3d{min-width:150px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (min-width:760px) and (max-width:899px){.tabs button{font-stretch:78%}}
 /* Con lugar de sobra, los nombres de las colecciones van en un renglón */
-@media (min-width:1080px){
+@media (min-width:1200px){
   .tabs{height:48px}
-  .tabs button{flex:0 1 200px;height:41px;padding:0 6px;font-size:16px;font-stretch:96%}
+  .tabs button{flex:0 1 200px;height:41px;padding:0 4px;font-size:16px;font-stretch:92%}
   .tabs button[aria-selected=true]{height:48px}
   .tabs span{display:inline}
 }

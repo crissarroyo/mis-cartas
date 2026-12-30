@@ -16,18 +16,24 @@ const COL = [
   // Poco más de 700 sobres, entre las cartas que trae cada una. No salió ninguna Black White: va sin dato
   { id: 'blk', nom: 'Black Bolt', dex: 'sv/sv10.5b', den: '/086', color: '#2a2d36', tinta: '#fff', tcg: ['SV: Black Bolt', 'BLK'], uno: { rr: 28, ur: 137, ir: 421, sir: 560, p: 262, m: 1401 } },
   { id: 'wht', nom: 'White Flare', dex: 'sv/sv10.5w', den: '/086', color: '#d3dae6', tinta: '#14161a', tcg: ['SV: White Flare', 'WHT'], uno: { rr: 28, ur: 137, ir: 427, sir: 560, p: 262, m: 1401 } },
-  { id: 'mep', nom: 'Promos', dex: '', den: 'promo', color: '#6a2bd9', tinta: '#fff', tcg: ['ME: Mega Evolution Promo', 'MEP'], uno: {} }
+  { id: 'mep', nom: 'Promos', dex: '', den: 'promo', color: '#6a2bd9', tinta: '#fff', tcg: ['ME: Mega Evolution Promo', 'MEP'], uno: {} },
+  { id: 'ene', nom: 'Energías', dex: '', den: 'energía', color: '#ff8a1f', tinta: '#1d0e00', tcg: ['SVE: Scarlet & Violet Energies', 'SVE'], uno: {} }
 ];
-const PROMOS = COL.findIndex(c => c.id === 'mep');
+const PROMOS = COL.findIndex(c => c.id === 'mep'), ENERGIAS = COL.findIndex(c => c.id === 'ene');
 // clave: [en los filtros, nombre completo, qué tan rara es]
 const RAREZA = {
-  c: ['Comunes', 'Común', 0], u: ['Infrecuentes', 'Infrecuente', 1], ene: ['Energías', 'Energía básica', 2], r: ['Raras', 'Rara', 3], pro: ['Promos', 'Promo', 4],
+  eb: ['Energías', 'Energía básica', 0], c: ['Comunes', 'Común', 0], u: ['Infrecuentes', 'Infrecuente', 1], ene: ['Energías', 'Energía básica', 2], r: ['Raras', 'Rara', 3], pro: ['Promos', 'Promo', 4],
   pik: ['Pikachu', 'Rara Pikachu', 4], rr: ['ex', 'Doble rara, ex', 5], cla: ['Clásicas', 'Colección Clásica', 6],
   ur: ['Full art', 'Ultra rara, full art', 7], ir: ['Ilustración', 'Ilustración rara', 8], sir: ['SIR', 'Ilustración especial rara (SIR)', 9],
   fut: ['Futuristas', 'Futurista', 10], mhr: ['Dorada', 'Hiperrara dorada', 11], bw: ['Black White', 'Rara Black White', 12], rgb: ['Mew RGB', 'Rara RGB', 13]
 };
-// Versiones de una misma carta: la normal y las que brillan. [en los renglones, una, varias]
-const VERSION = { n: ['Normal', 'normal', 'normales'], b: ['Brillosa', 'brillosa', 'brillosas'], p: ['Poké Ball', 'versión Poké Ball', 'Poké Ball'], m: ['Master Ball', 'versión Master Ball', 'Master Ball'] };
+// Versiones de una misma carta, con el nombre que usan Collectr y TCGplayer. La primera de cada carta es la de siempre.
+const VERSION = {
+  n: 'Normal', h: 'Holo', r: 'Reverse Holo', p: 'Poké Ball Pattern', m: 'Master Ball Pattern', c: 'Cosmos Holo', x: 'Non-Holo', i: 'Cracked Ice Holo', a: 'Sello 30 aniversario',
+  t: 'Sello', g: 'GameStop', e: 'EB Games', w: 'What’s Your Favorite', o: 'Pokéween', f: 'Fossil Museum', j: 'Jumbo', k: 'Pokémon Center', s: 'Staff', d: 'Winner'
+};
+const DE_SOBRE = ['r', 'p', 'm']; // las que salen en los sobres y tienen su propio filtro
+const corto = nom => nom.replace(' Pattern', '');
 const TIPO = { planta: 'Planta', fuego: 'Fuego', agua: 'Agua', rayo: 'Rayo', psiquico: 'Psíquico', lucha: 'Lucha', oscuro: 'Oscuridad', metal: 'Metal', dragon: 'Dragón', incoloro: 'Incoloro', hada: 'Hada', partidario: 'Partidario', objeto: 'Objeto', estadio: 'Estadio', herramienta: 'Herramienta', energia: 'Energía especial' };
 const ESPECIAL = new Set(['ur', 'ir', 'sir', 'fut', 'mhr', 'bw', 'rgb', 'cla']);
 const PESO = 19.85;
@@ -48,16 +54,18 @@ const cartas = CARTAS.map((x, i) => {
   const c = { i, set: x[0], id: x[1], num: x[2], nom: x[3], es: x[4], rareza: x[5], tipo: x[6], ilus: x[7], usd: x[8], tcg: x[9] };
   c.k = COL[c.set].id + '-' + c.id;
   c.numero = parseInt(c.num.replace(/^\D+/, ''), 10);
-  const [b, p, idP, m, idM] = x[10] || [];
-  c.ver = [{ id: 'n', usd: c.usd, tcg: c.tcg }, { id: 'b', usd: b, tcg: c.tcg }, { id: 'p', usd: p, tcg: idP }, { id: 'm', usd: m, tcg: idM }].filter(v => v.usd);
+  // Lo marcado se guarda por el lugar que ocupa cada versión: las nuevas siempre van al final
+  c.ver = [[x[10], c.usd], ...(x[11] || [])].map(([id, usd, tcg, enTcg]) => ({ id, usd, tcg: tcg || c.tcg, enTcg, nom: id === 't' ? 'Sello ' + COL[c.set].nom : VERSION[id] }));
   const t = c.tipo.startsWith('energia-') ? 'Energía ' + TIPO[c.tipo.slice(8)] : TIPO[c.tipo];
   c.tipoNom = t;
   if (c.rareza === 'pik') c.serie = +c.id - 22; // los Pikachu traen además su propio conteo: 08/30
-  c.texto = ' ' + llano([c.nom, c.es, c.num, c.set === PROMOS ? c.id + ' ' + c.numero : c.num.replace(/^0+/, ''), c.serie ? `${String(c.serie).padStart(2, '0')}/30 ${c.serie}/30` : '', t, c.ilus, RAREZA[c.rareza][0], RAREZA[c.rareza][1]].join(' '));
+  c.texto = ' ' + llano([c.nom, c.es, c.num, c.set === PROMOS ? c.id + ' ' + c.numero : c.set === ENERGIAS ? `${c.num.slice(4)} ${c.numero} ${c.num.replace(' ', '')}` : c.num.replace(/^0+/, ''), c.serie ? `${String(c.serie).padStart(2, '0')}/30 ${c.serie}/30` : '', t, c.ilus, RAREZA[c.rareza][0], RAREZA[c.rareza][1]].join(' '));
   return c;
 });
 const porClave = new Map(cartas.map(c => [c.k, c]));
-const deCol = COL.map((_, s) => cartas.filter(c => c.set === s)), hayBrillosas = deCol.map(l => l.some(c => c.ver.length > 1));
+const deCol = COL.map((_, s) => cartas.filter(c => c.set === s));
+// Qué versiones de sobre trae cada colección. En 30 aniversario hay pocas Reverse Holo y solo vienen en mazos: ahí no va el filtro
+const hayDe = deCol.map(l => DE_SOBRE.filter(v => l.filter(c => c.ver.some(x => x.id === v)).length > 9));
 
 /* ---------- Guardado en el aparato ---------- */
 const LLAVE = 'mis-cartas-v1', LLAVE_UI = 'mis-cartas-ui';
@@ -73,13 +81,13 @@ const gemela = {
   async lee() { try { const b = await this.abre(); return await new Promise(si => { const r = b.transaction('e').objectStore('e').get('estado'); r.onsuccess = () => si(r.result || null); r.onerror = () => si(null); }); } catch (e) { return null; } },
   async pon(v) { try { const b = await this.abre(); b.transaction('e', 'readwrite').objectStore('e').put(JSON.parse(JSON.stringify(v)), 'estado'); } catch (e) { /* sin IndexedDB */ } }
 };
-// Un número por versión. Un número solo, como se guardaba antes de separar las versiones, es de la normal.
+// Un número por versión. Un número solo, como se guardaba antes de separar las versiones, es de la primera.
 const porVersion = (c, x) => c.ver.map((_, i) => tope(Array.isArray(x) ? x[i] : i ? 0 : x));
 // La marca de una carta con la forma correcta. b: la busco. n: cuántas tengo en total. v: cuántas de cada versión. t: cuándo se marcó.
 // x: cuántas ya se exportaron a Collectr. d y h: qué día fue la última y cuántas salieron ese día.
 function renglon(c, d) {
   const v = porVersion(c, d.v === undefined ? d.n : d.v), uno = l => c.ver.length > 1 ? l : l[0];
-  // Un celular con la página sin actualizar solo cambia el total: la diferencia se ajusta en la normal y, si no alcanza, en las que brillan
+  // Un celular con la página sin actualizar solo cambia el total: la diferencia se ajusta en la primera versión y, si no alcanza, en las demás
   let dif = tope(d.n) - suma(v);
   for (let i = 0; dif && i < v.length; i++) { const n = Math.max(0, v[i] + dif); dif -= n - v[i]; v[i] = n; }
   const r = { b: d.b ? 1 : 0, n: suma(v), t: Number.isFinite(d.t) && d.t < 9e15 ? d.t : 1 }, ex = porVersion(c, d.x);
@@ -99,7 +107,7 @@ function junta(otras) {
   const nuevas = [];
   for (const [k, d] of Object.entries(limpia(otras))) {
     const a = E.cartas[k];
-    // Con la misma hora gana la que sí trae separadas las brillosas: la otra pasó por una página sin actualizar
+    // Con la misma hora gana la que sí trae separadas las versiones: la otra pasó por una página sin actualizar
     if (!a || d.t > a.t || (d.t === a.t && a.v && d.n === a.n && d.v[0] < a.v[0])) { if (!a || !iguales(a, d)) nuevas.push(k); E.cartas[k] = d; }
   }
   return nuevas;
@@ -115,7 +123,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 addEventListener('pagehide', () => { if (guardaT) gemelaYa(); });
 const de = c => E.cartas[c.k] || { b: 0, n: 0, t: 0 };
 const copias = c => { const d = de(c); return porVersion(c, d.v || d.n); }; // cuántas tengo de cada versión
-const brillan = c => suma(copias(c).slice(1)), valeDe = c => copias(c).reduce((s, n, i) => s + n * c.ver[i].usd, 0);
+const otras = c => suma(copias(c).slice(1)), deVer = (c, id) => suma(copias(c).filter((_, i) => c.ver[i].id === id)), valeDe = c => copias(c).reduce((s, n, i) => s + n * c.ver[i].usd, 0);
 // La hora de cada marca nunca va para atrás: si un celular trae el reloj adelantado, el otro de todos modos puede corregirla
 const cuando = c => Math.max(Date.now(), de(c).t + 1);
 let pidioPersistir = false;
@@ -136,7 +144,7 @@ function busco(c) {
   cambia(c, { b });
   avisa(b ? `Apartaste ${c.nom}` : `Quitaste ${c.nom} de las que buscas`, () => cambia(c, { b: b ? 0 : 1 }));
 }
-const conVersion = (c, i) => !i ? c.nom : c.ver[i].id === 'b' ? c.nom + ' brillosa' : `${c.nom} ${VERSION[c.ver[i].id][0]}`;
+const conVersion = (c, i) => i ? `${c.nom} ${corto(c.ver[i].nom)}` : c.nom;
 function salio(c, i, n) { // n: cuántas tienes ahora de esa versión
   const v = copias(c), h = hoyDe(c), antes = v[i], hoy = h[i], k = c.k + ' ' + i;
   v[i] = tope(n); h[i] = Math.max(0, hoy + v[i] - antes);
@@ -152,8 +160,8 @@ function pintaVersiones(e, c, elige) {
   if (e.dataset.k !== c.k) {
     e.dataset.k = c.k;
     e.innerHTML = c.ver.map((v, i) => {
-      const [nom, una] = c.ver.length > 1 ? VERSION[v.id] : ['Copias', 'copia'], t = `<b>${nom}</b><small>≈\u00a0${pesos(v.usd)}</small>`;
-      return `<div class="version de-${v.id}" data-i="${i}">${elige ? `<button type="button" class="cual">${t}</button>` : `<span class="cual">${t}</span>`}<span class="paso"><button type="button" data-mas="-1" aria-label="Quitar una ${una}">−</button><output aria-label="Tienes"></output><button type="button" data-mas="1" aria-label="Agregar una ${una}">+</button></span></div>`;
+      const t = `<span><b>${v.nom}</b><small>≈\u00a0${pesos(v.usd)}</small></span>`;
+      return `<div class="version de-${v.id}" data-i="${i}">${elige ? `<button type="button" class="cual">${t}</button>` : `<span class="cual">${t}</span>`}<span class="paso"><button type="button" data-mas="-1" aria-label="Quitar una ${v.nom}">−</button><output aria-label="Tienes"></output><button type="button" data-mas="1" aria-label="Agregar una ${v.nom}">+</button></span></div>`;
     }).join('');
   }
   const v = copias(c);
@@ -189,15 +197,15 @@ addEventListener('scroll', () => {
     const r = e.getBoundingClientRect(); if (!e.isConnected || r.bottom < 0 || r.top > innerHeight) cierraContador();
   });
 }, { passive: true });
-// La primera vez la marca; si ya la tienes, solo abre el panel. En las que brillan de varias maneras, ahí se elige cuál.
-function toca(c, brillosa) {
-  if (brillosa ? c.ver.length === 2 && !copias(c)[1] : !copias(c)[0]) salio(c, brillosa ? 1 : 0, 1);
+// La primera vez la marca; si ya la tienes, solo abre el panel. Con varias versiones más, ahí se elige cuál.
+function toca(c, otra) {
+  if (otra ? c.ver.length === 2 && !copias(c)[1] : !copias(c)[0]) salio(c, otra ? 1 : 0, 1);
   abreContador(c);
 }
 
 /* ---------- Ilustraciones ---------- */
 // Primero TCGdex y, si falla, TCGplayer. En las doradas va al revés: solo la de TCGplayer trae las líneas grabadas de la carta.
-// Las versiones Poké Ball y Master Ball tienen su propia foto en TCGplayer; si falta, se ve la normal.
+// Las versiones con su propio número en TCGplayer tienen ahí su foto; si falta, se ve la de siempre.
 function fuentes(c, grande, i) {
   const foto = (id, g) => `https://tcgplayer-cdn.tcgplayer.com/product/${id}_${g ? 'in_1000x1000' : '400w'}.jpg`, t = foto(c.tcg, grande), v = c.ver[i || 0].tcg;
   let l = grande ? [t, foto(c.tcg)] : [t];
@@ -229,11 +237,11 @@ function celda(c) {
   return e;
 }
 function marca(e, c) {
-  const d = de(c), n = copias(c)[0], r = brillan(c);
-  e.classList.toggle('tengo', d.n > 0); e.classList.toggle('foil', r > 0 || acabadoDe(c) !== 'nada');
+  const d = de(c), v = copias(c), n = v[0], r = otras(c);
+  e.classList.toggle('tengo', d.n > 0); e.classList.toggle('foil', v.some((k, i) => (k || !i) && acabadoDe(c, i) !== 'nada'));
   e.querySelector('.m-b').setAttribute('aria-pressed', !!d.b);
   const pon = (b, n, que) => { b.setAttribute('aria-pressed', n > 0); b.classList.toggle('muchas', n > 9); b.lastElementChild.textContent = n || ''; b.setAttribute('aria-label', `${c.nom}, ${c.num}${que}: ${n ? 'tienes ' + n : 'no la tienes'}`); };
-  pon(e.querySelector('.m-s'), n, c.ver.length > 1 ? ', normal' : ''); if (c.ver.length > 1) pon(e.querySelector('.m-r'), r, ', brillosa');
+  pon(e.querySelector('.m-s'), n, ', ' + c.ver[0].nom); if (c.ver.length > 1) pon(e.querySelector('.m-r'), r, ', ' + (c.ver.length > 2 ? 'otras versiones' : c.ver[1].nom));
 }
 function refresca(c) {
   const e = celdas.get(c.k); if (e) marca(e, c);
@@ -246,12 +254,14 @@ function refresca(c) {
 const ui = Object.assign({ col: 0, estado: 'todas', rarezas: [], orden: 'num', atenua: false, giro: false }, leeLS(LLAVE_UI) || {});
 // La colección abierta se recuerda por su clave. Antes de Perfect Order se guardaba solo su lugar
 ui.col = Math.max(0, COL.findIndex(c => c.id === (ui.id || ['30', 'cri', 'pbl', 'dlr', 'blk', 'wht', 'mep'][ui.col])));
-if (ui.estado === 'brillosas' && !hayBrillosas[ui.col]) ui.estado = 'todas';
+if (ui.estado === 'brillosas') ui.estado = 'r'; // así se llamaba antes
 const guardaUI = () => { ui.id = COL[ui.col].id; ponLS(LLAVE_UI, ui); };
 const ESTADOS = [
   ['todas', 'Todas', () => true], ['busco', 'Las que busco', c => de(c).b, 'Las que buscamos'], ['tengo', 'Ya me salieron', c => de(c).n > 0, 'Ya nos salieron'],
-  ['faltan', 'Me faltan', c => !de(c).n, 'Nos faltan'], ['brillosas', 'Brillosas', c => brillan(c) > 0], ['repetidas', 'Repetidas', c => copias(c).some(n => n > 1)]
+  ['faltan', 'Me faltan', c => !de(c).n, 'Nos faltan'], ...DE_SOBRE.map(v => [v, corto(VERSION[v]), c => deVer(c, v) > 0]), ['repetidas', 'Repetidas', c => copias(c).some(n => n > 1)]
 ];
+const sinFiltro = s => DE_SOBRE.includes(ui.estado) && !hayDe[s].includes(ui.estado); // esa colección no trae la versión que se estaba filtrando
+if (sinFiltro(ui.col)) ui.estado = 'todas';
 const pasa = (c, partes) => partes.every(p => c.texto.includes(' ' + p));
 let visibles = [];
 function filtra(col) {
@@ -259,7 +269,7 @@ function filtra(col) {
   let l = deCol[col].filter(c => est(c) && (!ui.rarezas.length || ui.rarezas.includes(c.rareza)) && pasa(c, partes));
   // Si escribe un número exacto, esa carta va primero
   const n = $('busca').value.trim().replace(/^0+(?=\d)/, '');
-  const pr = c => (/^\d+$/.test(n) && String(parseInt(c.id, 10)) === n) || c.num.toLowerCase() === n.toLowerCase() ? 0 : 1;
+  const pr = c => (/^\d+$/.test(n) && String(c.set === ENERGIAS ? c.numero : parseInt(c.id, 10)) === n) || c.num.toLowerCase() === n.toLowerCase() ? 0 : 1;
   const orden = { num: (a, b) => a.i - b.i, caras: (a, b) => b.usd - a.usd, raras: (a, b) => RAREZA[b.rareza][2] - RAREZA[a.rareza][2] || a.i - b.i, nom: (a, b) => a.nom.localeCompare(b.nom, 'es') || a.i - b.i }[ui.orden];
   return l.sort((a, b) => (n ? pr(a) - pr(b) : 0) || orden(a, b));
 }
@@ -292,8 +302,8 @@ function pintaNota() {
     const [msg, bot] = q ? ['Ninguna carta coincide con esa búsqueda.', 'Borrar la búsqueda'] : {
       busco: ['Todavía no apartas ninguna. Toca la estrella de una carta y aquí se junta con las demás que buscas.', 'Ver todas'],
       tengo: ['Aún no marcas ninguna. Cuando te salga una, toca su palomita o usa el botón de abajo.', 'Ver todas'],
-      faltan: ['No te falta ninguna con estos filtros.', 'Ver todas'], brillosas: ['Aún no marcas ninguna brillosa. Toca los destellos de una carta para anotarla.', 'Ver todas'], repetidas: ['No tienes repetidas con estos filtros.', 'Ver todas']
-    }[ui.estado] || ['No hay cartas con estos filtros.', 'Ver todas'];
+      faltan: ['No te falta ninguna con estos filtros.', 'Ver todas'], repetidas: ['No tienes repetidas con estos filtros.', 'Ver todas']
+    }[ui.estado] || (DE_SOBRE.includes(ui.estado) ? [`Aún no marcas ninguna ${corto(VERSION[ui.estado])}. Toca los destellos de una carta para anotarla.`, 'Ver todas'] : ['No hay cartas con estos filtros.', 'Ver todas']);
     v.innerHTML = `<p>${msg}</p><button class="boton" type="button" data-limpia>${bot}</button>`;
   }
 }
@@ -302,13 +312,15 @@ function pintaBanda() {
   const l = deCol[ui.col], t = l.filter(c => de(c).n), falta = l.length - t.length;
   $('tengo').textContent = t.length; $('deTotal').textContent = `de ${l.length}`;
   $('barra').style.width = (t.length / l.length * 100) + '%';
-  const dos = enSerie(), n = suma(t.map(c => de(c).n)), b = suma(t.map(brillan)), vale = pesos(suma(t.map(valeDe)));
-  const cuantas = `${dos ? 'Llevan' : 'Llevas'} ${n} ${plural(n, 'copia', 'copias')}${b ? ` (${b} ${plural(b, 'brillosa', 'brillosas')})` : ''} y ${plural(n, 'vale', 'valen')} ≈\u00a0${vale}.`;
+  const dos = enSerie(), n = suma(t.map(c => de(c).n)), vale = pesos(suma(t.map(valeDe)));
+  const cuenta = {}; for (const c of t) copias(c).forEach((k, i) => { const v = c.ver[i]; if (i && k) (cuenta[v.id] ||= [0, corto(v.nom)])[0] += k; });
+  const mas = Object.keys(VERSION).filter(v => cuenta[v]).map(v => cuenta[v].join(' ')); // «3 Reverse Holo», «1 Poké Ball»…
+  const cuantas = `${dos ? 'Llevan' : 'Llevas'} ${n} ${plural(n, 'copia', 'copias')}${mas.length ? ` (${mas.join(', ')})` : ''} y ${plural(n, 'vale', 'valen')} ≈\u00a0${vale}.`;
   $('resumen').textContent = !t.length ? (dos ? 'Marquen las que ya salieron y aquí ven su avance.' : 'Marca las que ya te salieron y aquí ves tu avance.') : `${!falta ? 'Colección completa.' : `${dos ? 'Les' : 'Te'} ${plural(falta, 'falta', 'faltan')} ${falta}.`} ${cuantas}`;
 }
 function pintaFiltros() {
   const l = deCol[ui.col];
-  $('estados').innerHTML = ESTADOS.filter(e => e[0] !== 'brillosas' || hayBrillosas[ui.col]).map(([k, n, f, dos]) => `<button type="button" data-estado="${k}" aria-pressed="${ui.estado === k}">${enSerie() && dos || n}<small>${l.filter(f).length}</small></button>`).join('');
+  $('estados').innerHTML = ESTADOS.filter(([k]) => !DE_SOBRE.includes(k) || hayDe[ui.col].includes(k)).map(([k, n, f, dos]) => `<button type="button" data-estado="${k}" aria-pressed="${ui.estado === k}">${enSerie() && dos || n}<small>${l.filter(f).length}</small></button>`).join('');
   const hay = [...new Set(l.map(c => c.rareza))].sort((a, b) => RAREZA[b][2] - RAREZA[a][2]);
   $('rarezas').hidden = hay.length < 2;
   $('rarezas').innerHTML = hay.map(r => { const g = l.filter(c => c.rareza === r), t = g.filter(c => de(c).n).length; return `<button type="button" data-rareza="${r}" aria-pressed="${ui.rarezas.includes(r)}" aria-label="${RAREZA[r][1]}, ${t} de ${g.length}">${RAREZA[r][0]}<small>${t}/${g.length}</small></button>`; }).join('');
@@ -318,7 +330,7 @@ function conScroll(id, f) { const e = $(id), x = e.scrollLeft; f(); e.scrollLeft
 const centra = (b, ya) => b.parentNode.scrollTo({ left: b.offsetLeft - (b.parentNode.clientWidth - b.offsetWidth) / 2, behavior: ya || calma.matches ? 'auto' : 'smooth' });
 function cambiaCol(s) {
   ui.col = s; const hay = new Set(deCol[s].map(c => c.rareza)); ui.rarezas = ui.rarezas.filter(r => hay.has(r));
-  if (ui.estado === 'brillosas' && !hayBrillosas[s]) ui.estado = 'todas';
+  if (sinFiltro(s)) ui.estado = 'todas';
   guardaUI(); $('estados').scrollLeft = $('rarezas').scrollLeft = 0; pinta(); centra($('tabs').children[s]);
 }
 
@@ -395,13 +407,28 @@ function ponCarta(c, mini, i) {
   $('v-lugar').textContent = n > 1 ? `${j + 1} de ${n}` : COL[c.set].nom;
   $('v-ant').style.visibility = $('v-sig').style.visibility = n > 1 ? '' : 'hidden';
   $('v-nom').textContent = c.nom;
-  $('v-sub').textContent = `${c.num}, ${rarezaNom(c)}${varias && c.ilus ? `. Ilustra ${c.ilus}` : ''}`;
+  $('v-sub').textContent = `${c.num}, ${rarezaNom(c)}${varias ? c.ilus ? `. Ilustra ${c.ilus}` : '' : ', ' + c.ver[0].nom}`;
   $('v-hueco').textContent = c.nom;
-  $('visor').classList.toggle('varias', varias); $('visor').style.setProperty('--ficha', varias ? 262 + 57 * c.ver.length + 'px' : '356px');
+  $('visor').classList.toggle('varias', varias); $('visor').style.setProperty('--ficha', varias ? 262 + 58 * c.ver.length + 'px' : '356px');
   const img = $('v-img'), chica = mini && mini.complete && mini.naturalWidth ? mini.currentSrc : ''; // primero la miniatura que ya está cargada
   if (chica) img.src = chica; else img.removeAttribute('src');
   img.style.visibility = chica ? '' : 'hidden'; visor.foto = '';
   ponVersion(i !== undefined ? i : Math.max(0, copias(c).findIndex(n => n > 0)));
+}
+// Cómo se reconoce cada versión y de dónde sale
+function pista(c, i) {
+  const v = c.ver[i].id, energia = c.set === ENERGIAS;
+  if (energia && !i) return 'No brilla.';
+  if (energia && v === 'r') return c.id[0] === 'm' ? 'Es la que brilla.' : c.numero < 9 ? 'Brilla con Poké Balls en el fondo. Salió en los sobres de Shrouded Fable.' : 'Es la que brilla. Sale en los sobres de Black Bolt y White Flare.';
+  if (energia && v === 'h') return 'Es la que brilla. Sale en los sobres de Prismatic Evolutions.';
+  return {
+    n: 'No brilla.', h: i ? 'Brilla el dibujo. Viene en la Unova Poster Collection.' : c.rareza === 'r' ? 'Brilla solo el dibujo.' : c.set === PROMOS ? 'Es la que casi siempre sale.' : 'Es la que sale en los sobres.',
+    r: 'Brilla todo menos el dibujo.' + (c.set ? '' : ' Viene en los mazos del 30 aniversario.'), p: 'Brilla con Poké Balls en el fondo.', m: 'Brilla con Master Balls en el fondo.',
+    c: energia ? 'Brilla con burbujas. Salió con la colección 151.' : 'Brilla con burbujas en el dibujo. Viene en blísteres.', x: 'Sin brillo. Viene en la Build & Battle Box.', i: 'Brilla como hielo quebrado. Salió en la Ultra Premium Collection de Terapagos ex.',
+    a: `${energia ? 'Holo' : 'Reverse Holo'} con el logo del 30 aniversario. Viene en los mazos de Espeon ex y Umbreon ex.`, t: 'Con el logo de la expansión. ' + (/^(blk|wht)$/.test(COL[c.set].id) ? 'Viene en la Unova Heavy Hitters Premium Collection.' : 'Era regalo en tiendas.'),
+    g: 'Con el sello de GameStop. Era regalo al comprar ahí.', e: 'Con el sello de EB Games. Era regalo al comprar ahí.', w: 'Con el sello «What’s Your Favorite?» del 30 aniversario. Era regalo en tiendas.', o: 'Con la calabaza de Pikachu. La daban en los eventos de Halloween.',
+    f: 'Sin brillo y con el Pikachu explorador, de la exposición Pokémon Fossil Museum.', j: 'La gigante que viene en la caja.', k: 'Con el sello de Pokémon Center. Viene en su Elite Trainer Box.', s: 'Con el sello Staff. Era para quienes organizan los torneos.', d: 'Con el sello Winner. Era para quien ganaba el torneo.'
+  }[v];
 }
 function ponVersion(i) {
   const c = visor.c, v = c.ver[visor.i = i], varias = c.ver.length > 1, u = COL[c.set].uno[i ? v.id : c.rareza], sale = u ? `1 de ${miles(u)} sobres` : '';
@@ -409,10 +436,10 @@ function ponVersion(i) {
   if (sale && !varias) d.push(['Sale en', sale]);
   if (c.ilus && !varias) d.push(['Ilustra', c.ilus]);
   $('v-datos').innerHTML = d.map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('');
-  $('v-pista').textContent = !varias ? '' : v.id === 'n' ? (c.rareza === 'r' ? 'En la normal brilla solo el dibujo.' : 'La normal no brilla.') : v.id === 'b' ? 'En la brillosa brilla todo menos el dibujo.' : `Brilla con ${v.id === 'p' ? 'Poké Balls' : 'Master Balls'} en el fondo. Sale en ${sale}.`;
+  $('v-pista').textContent = varias ? pista(c, i) + (i && sale ? ` Sale en ${sale}.` : '') : '';
   $('v-liga').href = `https://www.tcgplayer.com/product/${v.tcg}`;
   pintaMarcasVisor();
-  // Luego la foto grande; la normal y la brillosa usan la misma
+  // Luego la foto grande; las versiones sin foto propia usan la misma
   const img = $('v-img'), turno = ++pideImg, f = fuentes(c, true, i);
   if (visor.foto !== f[0]) {
     const trae = j => { if (j >= f.length) return; const g = new Image(); g.referrerPolicy = 'no-referrer'; g.onload = () => { if (turno === pideImg) { img.src = f[j]; img.style.visibility = ''; visor.foto = f[0]; } }; g.onerror = () => trae(j + 1); g.src = f[j]; };
@@ -518,15 +545,15 @@ function pintaHallada() {
   const d = de(c), dos = enSerie(), marcaTxt = d.b && !d.n ? (dos ? 'La estaban buscando' : 'La estabas buscando') : d.n ? `Ya ${dos ? 'tienen' : 'tienes'} ${cuantasDe(c)}` : dos ? 'Todavía no la tienen' : 'Nueva para ti';
   if (halladaDe !== c) {
     halladaDe = c;
-    r.innerHTML = `<div class="hallada"><div class="h-img"></div><div><h3>${esc(c.nom)}</h3><p>${esc(c.num)}, ${esc(rarezaNom(c))}</p><p>≈\u00a0${pesos(c.usd)}${c.ilus ? `. Ilustra ${esc(c.ilus)}` : ''}</p><span class="marca"></span>${c.ver.length > 1 ? '<p class="me">Me salió la</p>' : ''}<div class="cuales">${c.ver.map((v, i) => `<button class="boton de-${v.id}" type="${i ? 'button' : 'submit'}" data-v="${i}">${i > 1 ? '' : ico(i ? 'brillo' : 'palomita')}${c.ver.length > 1 ? VERSION[v.id][0] : 'Me salió'}</button>`).join('')}</div></div></div>`;
+    r.innerHTML = `<div class="hallada"><div class="h-img"></div><div><h3>${esc(c.nom)}</h3><p>${esc(c.num)}, ${esc(rarezaNom(c))}</p><p>≈\u00a0${pesos(c.usd)}${c.ilus ? `. Ilustra ${esc(c.ilus)}` : ''}</p><span class="marca"></span>${c.ver.length > 1 ? '<p class="me">Me salió la</p>' : ''}<div class="cuales">${c.ver.map((v, i) => `<button class="boton de-${i ? v.id : 'base'}" type="${i ? 'button' : 'submit'}" data-v="${i}">${c.ver.length > 1 ? corto(v.nom) : ico('palomita') + 'Me salió'}</button>`).join('')}</div></div></div>`;
     r.querySelector('.h-img').append(boton(c));
     const o = alta.res.filter(x => x !== c);
     if (o.length) { r.insertAdjacentHTML('beforeend', '<div class="otras"><p>También podría ser</p><div class="tira"></div></div>'); r.querySelector('.tira').append(...o.map(x => boton(x))); }
   }
   const m = r.querySelector('.marca'); m.textContent = marcaTxt; m.classList.toggle('si', !!d.b && !d.n);
 }
-// «2», o «1 normal y 2 brillosas» cuando hay varias versiones
-const cuantasDe = c => c.ver.length < 2 ? de(c).n : copias(c).map((n, i) => n ? `${n} ${VERSION[c.ver[i].id][n > 1 || i > 1 ? 2 : 1]}` : '').filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' y $1');
+// «2», o «1 Normal y 2 Reverse Holo» cuando hay varias versiones
+const cuantasDe = c => c.ver.length < 2 ? de(c).n : copias(c).map((n, i) => n ? `${n} ${corto(c.ver[i].nom)}` : '').filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' y $1');
 const deHoy = () => cartas.filter(c => de(c).d === hoyEs()).sort((a, b) => de(a).t - de(b).t).flatMap(c => hoyDe(c).flatMap((n, i) => Array(n).fill([c, i]))); // [carta, versión]
 function pintaHoy() {
   const l = deHoy(), h = $('a-hoy'), k = l.map(([c, i]) => c.i + '.' + i).join();
@@ -599,21 +626,32 @@ $('j-sube').onchange = async e => {
 /* ---------- Exportar para Collectr ---------- */
 // Collectr recibe por correo un CSV como el de la app de TCGplayer y lo carga su equipo. Lo que identifica a cada carta es su número en TCGplayer.
 const COLLECTR = 'import@getcollectr.com';
-const RAREZA_TCG = { c: 'Common', u: 'Uncommon', r: 'Rare', rr: 'Double Rare', ur: 'Ultra Rare', ir: 'Illustration Rare', sir: 'Special Illustration Rare', mhr: 'Mega Hyper Rare', fut: 'Futuristic Rare', rgb: 'RGB Rare', pik: 'Pikachu Rare', cla: 'Classic Collection', ene: 'Futuristic Rare', bw: 'Black White Rare', pro: 'Promo' };
+const RAREZA_TCG = { c: 'Common', u: 'Uncommon', r: 'Rare', rr: 'Double Rare', ur: 'Ultra Rare', ir: 'Illustration Rare', sir: 'Special Illustration Rare', mhr: 'Mega Hyper Rare', fut: 'Futuristic Rare', rgb: 'RGB Rare', pik: 'Pikachu Rare', cla: 'Classic Collection', ene: 'Futuristic Rare', eb: 'Common', bw: 'Black White Rare', pro: 'Promo' };
 const NOMBRE_TCG = { 716157: 'Metagross (Delta Species)', 716158: 'Genesect EX (Team Plasma)', 716198: 'Gengar (Prime)', 716199: 'Darkrai & Cresselia Legend (Top)', 716200: 'Darkrai & Cresselia Legend (Bottom)', 716202: 'N (Supporter)',
   726550: 'Legendary Pyroduct (Left)', 726722: 'Legendary Pyroduct (Right)', 726551: 'Legendary Summit (Left)', 726721: 'Legendary Summit (Right)', 726786: 'Legendary Trench (Left)', 726552: 'Legendary Trench (Right)',
   693458: 'Bubbly W Energy', 693506: 'Magnetic M Energy', 693527: 'Nitro R Energy', 728057: 'Bubbly W Energy', 728058: 'Growing G Energy', 728059: 'Nitro R Energy' };
-const coleccionTcg = c => c.rareza === 'cla' ? ['ME: 30th Celebration Classic Collection', '30C'] : c.rareza === 'ene' ? ['MEE: Mega Evolution Energies', 'MEE']
-  : COL[c.set].tcg;
-const nombreTcg = c => NOMBRE_TCG[c.tcg] || c.nom.replace(/é/g, 'e').replace('♀', ' F') + (c.set === PROMOS ? ' - ' + c.id : '');
-const impresion = (c, i) => c.ver[i].id === 'b' ? 'Reverse Holofoil' : !i && c.set && /^[cu]$/.test(c.rareza) ? 'Normal' : 'Holofoil';
+// Allá, las que no salen en sobres están en sus propios grupos
+const GRUPO_TCG = { c: ['Blister Exclusives', 'BLE'], x: ['Deck Exclusives', 'PR'], a: ['Deck Exclusives', 'PR'], j: ['Jumbo Cards', 'PR'], k: ['ME: Mega Evolution Promo', 'MEP'], s: ['ME: Mega Evolution Promo', 'MEP'], d: ['ME: Mega Evolution Promo', 'MEP'] };
+function coleccionTcg(c, i) {
+  const v = c.ver[i];
+  if (c.set === ENERGIAS) return v.id === 'r' && v.enTcg ? ['SV: Shrouded Fable', 'SFA'] : c.id[0] === 'm' ? ['MEE: Mega Evolution Energies', 'MEE'] : COL[c.set].tcg;
+  if (v.enTcg) return !c.set && v.id === 'r' ? GRUPO_TCG.x : GRUPO_TCG[v.id] || ['Miscellaneous Cards & Products', 'MCAP'];
+  return c.rareza === 'cla' ? ['ME: 30th Celebration Classic Collection', '30C'] : c.rareza === 'ene' ? ['MEE: Mega Evolution Energies', 'MEE'] : COL[c.set].tcg;
+}
+const numeroTcg = c => c.set === PROMOS ? c.id : c.set === ENERGIAS ? c.num.slice(4) : c.num;
+function nombreTcg(c, i) {
+  const v = c.ver[i]; if (v.enTcg) return v.enTcg;
+  return (NOMBRE_TCG[c.tcg] || c.nom.replace(/é/g, 'e').replace('♀', ' F') + (c.set === PROMOS || c.set === ENERGIAS ? ' - ' + numeroTcg(c) : c.rareza === 'ene' ? ` - ${c.num} (30th Celebration)` : '')) + ({ p: ' (Poke Ball Pattern)', m: ' (Master Ball Pattern)' }[v.id] || '');
+}
+// El nombre de la impresión, como lo tiene TCGplayer. Dos promos que sí brillan están allá como Normal
+const impresion = (c, i) => { const v = c.ver[i], b = c.ver[0].id; return [654598, 713270].includes(v.tcg) || /^[nxf]$/.test(v.id) || (/^[sd]$/.test(v.id) && b === 'n') ? 'Normal' : /^[ro]$/.test(v.id) || (v.id === 'a' && c.set !== ENERGIAS) ? 'Reverse Holofoil' : 'Holofoil'; };
 // Cada renglón: carta, versión y cuántas faltan por mandar
 const porExportar = todo => cartas.flatMap(c => { const ya = porVersion(c, todo ? 0 : de(c).x); return copias(c).map((n, i) => [c, i, Math.max(0, n - ya[i])]); }).filter(([, , n]) => n);
 function csvCollectr(lista) {
   const campo = v => /[",\r\n]/.test(v) ? '"' + String(v).replace(/"/g, '""') + '"' : v;
   const filas = lista.map(([c, i, n]) => {
-    const nombre = nombreTcg(c) + ({ p: ' (Poke Ball Pattern)', m: ' (Master Ball Pattern)' }[c.ver[i].id] || ''), [col, clave] = coleccionTcg(c);
-    return [n, nombre, nombre, col, c.set === PROMOS ? c.id : c.num, clave, impresion(c, i), 'Near Mint', 'English', RAREZA_TCG[c.rareza], c.ver[i].tcg];
+    const nombre = nombreTcg(c, i), [col, clave] = coleccionTcg(c, i);
+    return [n, nombre, nombre, col, numeroTcg(c), clave, impresion(c, i), 'Near Mint', 'English', RAREZA_TCG[c.rareza], c.ver[i].tcg];
   });
   return [['Quantity', 'Name', 'Simple Name', 'Set', 'Card Number', 'Set Code', 'Printing', 'Condition', 'Language', 'Rarity', 'Product ID'], ...filas].map(f => f.map(campo).join(',')).join('\r\n') + '\r\n';
 }

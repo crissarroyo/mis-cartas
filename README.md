@@ -1,12 +1,19 @@
 # Mis cartas Pokémon
 
-Catálogo personal de 30 aniversario, Perfect Order, Chaos Rising, Pitch Black, Delta Reign, Black Bolt, White Flare y las promos de Mega Evolución (1,168 cartas): buscar una carta, apartar las que quieres y marcar las que ya te salieron, en qué versión y cuántas copias tienes.
+Catálogo personal de 30 aniversario, Perfect Order, Chaos Rising, Pitch Black, Delta Reign, Black Bolt, White Flare, las promos de Mega Evolución y las energías básicas (1,200 cartas): buscar una carta, apartar las que quieres y marcar las que ya te salieron, en qué versión y cuántas copias tienes.
 
 Página: https://crissarroyo.github.io/mis-cartas/
 
 ## Versiones y copias
 
-Cada carta lleva la cuenta por versión: normal, brillosa (reverse holo) y, en Black Bolt y White Flare, también Poké Ball y Master Ball. Las cartas que solo existen de una forma llevan una sola cuenta. Lo marcado antes de separar versiones cuenta como normal.
+Cada carta lleva la cuenta por versión, con los nombres que usan Collectr y TCGplayer:
+
+- **Normal**: comunes, infrecuentes y energías. **Holo**: de rara para arriba, todo 30 aniversario y casi todas las promos. **Cosmos Holo**: las promos de blíster.
+- **Reverse Holo**: las comunes, infrecuentes y raras de cada expansión, y las energías. En 30 aniversario solo existe en 7 cartas de los mazos.
+- **Poké Ball Pattern** y **Master Ball Pattern**: en Black Bolt y White Flare.
+- Las que no salen en sobres, en las cartas que las tienen: Cosmos Holo, Non-Holo, Cracked Ice Holo, Jumbo, Pokémon Center, Staff y las que llevan sello.
+
+No están las que todavía no tienen número o precio en TCGplayer, ni las de Prize Pack y ligas. Lo marcado antes de separar versiones cuenta como la primera de cada carta. Se guarda por el lugar que ocupa cada versión en `cartas.js`: una versión nueva va siempre al final.
 
 ## Dónde se guarda
 

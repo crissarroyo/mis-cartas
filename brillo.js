@@ -1,11 +1,15 @@
 // Brillo holográfico de las cartas.
 // Dibuja solo la luz (fondo negro) en un lienzo que se funde encima de la ilustración con CSS.
 // Cada rareza tiene su propio acabado: ventana, diagonales, grabado, dorado, etc.
-const ACABADO = { nada: 0, confeti: 1, ventana: 2, diagonal: 3, grabado: 4, satin: 5, relieve: 6, oro: 7, cromo: 8, rgb: 9, rayos: 10, clasica: 11, anillos: 12, reverso: 13 };
+const ACABADO = { nada: 0, confeti: 1, ventana: 2, diagonal: 3, grabado: 4, satin: 5, relieve: 6, oro: 7, cromo: 8, rgb: 9, rayos: 10, clasica: 11, anillos: 12, reverso: 13, cosmos: 14, hielo: 15 };
 
-function acabadoDe(c, version) { // version: 0 es la normal; las demás brillan en el marco
-  if (version) return 'reverso';
-  if (c.rareza === 'pro') return / ex$/.test(c.nom) ? 'diagonal' : 'ventana';
+function acabadoDe(c, version) { // version: su lugar en c.ver; la 0 es la de siempre
+  const v = c.ver[version || 0].id;
+  if (/^[nxf]$/.test(v) || (/^[sd]$/.test(v) && c.ver[0].id === 'n')) return 'nada';
+  if (c.rareza === 'eb') return { c: 'cosmos', i: 'hielo', h: 'satin', a: 'confeti' }[v] || 'anillos';
+  if (/^[rpmao]$/.test(v)) return 'reverso';
+  if (/^[cgew]$/.test(v) || (version && v === 'h')) return 'ventana';
+  if (c.rareza === 'pro') return / ex$/.test(c.nom) ? 'diagonal' : 'ventana'; // las selladas y la gigante brillan como la de siempre
   if (c.set === 0 && (c.rareza === 'c' || c.rareza === 'r')) return 'confeti';
   return { r: 'ventana', rr: 'diagonal', ur: 'grabado', ir: 'satin', sir: 'relieve', mhr: 'oro', bw: 'cromo', fut: 'cromo', rgb: 'rgb', pik: 'rayos', cla: 'clasica', ene: 'anillos' }[c.rareza] || 'nada';
 }
@@ -145,6 +149,17 @@ void main(){
     c=arco(a*1.5+n*.6+uT.x*.9+uT.y*.6)*(.24+.66*vel)*(.82+.18*sin((q.x-q.y)*260.))*(.5+.5*foco);
     c+=escarcha(q,30.,.32,3.6)*.9;
     c*=1.-.94*ventana();
+  } else if(uK==14){
+    c=cosmos(q*1.05)*.95*lim+arco(dot(q,vec2(.8,.6))*1.6+uT.x*.7+uT.y*.4)*.24*foco+escarcha(q,30.,.3,4.)*.7;
+  } else if(uK==15){
+    // Hielo quebrado: placas inclinadas, cada una hacia su lado
+    vec2 p=q*6.5, g=floor(p), f=fract(p), id=vec2(0.); float d1=8., d2=8.;
+    for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){
+      vec2 n=vec2(i,j), r=n+h2(g+n+5.)-f; float d=dot(r,r);
+      if(d<d1){ d2=d1; d1=d; id=g+n; } else if(d<d2) d2=d;
+    }
+    vec2 r=h2(id+13.); float al=pow(.5+.5*cos(6.28318*(r.x+uT.x*(.5+r.y)+uT.y*(1.3-r.y))),3.);
+    c=arco(r.y+uT.x*.5)*(.12+.8*al)*lim+vec3(.45)*smoothstep(.09,0.,sqrt(d2)-sqrt(d1))*foco+escarcha(q,30.,.2,4.)*.6;
   }
   // Reflejo de plástico, común a todas
   c+=vec3(1.)*(uK==0?punto*.2+foco*.08:punto*.10+foco*.05)*(.5+.5*inc);
