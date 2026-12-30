@@ -1,30 +1,41 @@
 'use strict';
-// Catálogo de cartas: buscar, apartar las que busco y marcar las que ya salieron.
+// Catálogo de cartas: buscar, apartar las que busco y marcar las que ya salieron, con cuántas copias hay de cada versión.
 // Todo se guarda en el aparato al instante; con cuenta de Google o en una colección compartida, también en la nube (nube.js).
 
+// dex: carpeta de las ilustraciones en TCGdex, que no tiene las de las promos. tinta: color de las letras sobre el de la colección
 const COL = [
-  { id: '30', nom: '30 aniversario', carpeta: '30th', den: '/128', color: '#ffd400' },
-  { id: 'cri', nom: 'Chaos Rising', carpeta: 'me04', den: '/086', color: '#0b57d0' },
-  { id: 'pbl', nom: 'Pitch Black', carpeta: 'me05', den: '/084', color: '#c8102e' },
-  { id: 'dlr', nom: 'Delta Reign', carpeta: 'me06', den: '/103', color: '#00805a' }
+  { id: '30', nom: '30 aniversario', dex: 'me/30th', den: '/128', color: '#ffd400', tinta: '#191300' },
+  { id: 'cri', nom: 'Chaos Rising', dex: 'me/me04', den: '/086', color: '#0b57d0', tinta: '#fff' },
+  { id: 'pbl', nom: 'Pitch Black', dex: 'me/me05', den: '/084', color: '#c8102e', tinta: '#fff' },
+  { id: 'dlr', nom: 'Delta Reign', dex: 'me/me06', den: '/103', color: '#00805a', tinta: '#fff' },
+  { id: 'blk', nom: 'Black Bolt', dex: 'sv/sv10.5b', den: '/086', color: '#2a2d36', tinta: '#fff' },
+  { id: 'wht', nom: 'White Flare', dex: 'sv/sv10.5w', den: '/086', color: '#d3dae6', tinta: '#14161a' },
+  { id: 'mep', nom: 'Promos', dex: '', den: 'promo', color: '#6a2bd9', tinta: '#fff' }
 ];
+const PROMOS = 6;
 // clave: [en los filtros, nombre completo, qué tan rara es]
 const RAREZA = {
-  c: ['Comunes', 'Común', 0], u: ['Infrecuentes', 'Infrecuente', 1], ene: ['Energías', 'Energía básica', 2], r: ['Raras', 'Rara', 3],
+  c: ['Comunes', 'Común', 0], u: ['Infrecuentes', 'Infrecuente', 1], ene: ['Energías', 'Energía básica', 2], r: ['Raras', 'Rara', 3], pro: ['Promos', 'Promo', 4],
   pik: ['Pikachu', 'Rara Pikachu', 4], rr: ['ex', 'Doble rara, ex', 5], cla: ['Clásicas', 'Colección Clásica', 6],
   ur: ['Full art', 'Ultra rara, full art', 7], ir: ['Ilustración', 'Ilustración rara', 8], sir: ['SIR', 'Ilustración especial rara (SIR)', 9],
-  fut: ['Futuristas', 'Futurista', 10], mhr: ['Dorada', 'Hiperrara dorada', 11], rgb: ['Mew RGB', 'Rara RGB', 12]
+  fut: ['Futuristas', 'Futurista', 10], mhr: ['Dorada', 'Hiperrara dorada', 11], bw: ['Black White', 'Rara Black White', 12], rgb: ['Mew RGB', 'Rara RGB', 13]
 };
-const TIPO = { planta: 'Planta', fuego: 'Fuego', agua: 'Agua', rayo: 'Rayo', psiquico: 'Psíquico', lucha: 'Lucha', oscuro: 'Oscuridad', metal: 'Metal', dragon: 'Dragón', incoloro: 'Incoloro', hada: 'Hada', partidario: 'Partidario', objeto: 'Objeto', estadio: 'Estadio', herramienta: 'Herramienta' };
+// Versiones de una misma carta: la normal y las que brillan. [en los renglones, una, varias]
+const VERSION = { n: ['Normal', 'normal', 'normales'], b: ['Brillosa', 'brillosa', 'brillosas'], p: ['Poké Ball', 'versión Poké Ball', 'Poké Ball'], m: ['Master Ball', 'versión Master Ball', 'Master Ball'] };
+const TIPO = { planta: 'Planta', fuego: 'Fuego', agua: 'Agua', rayo: 'Rayo', psiquico: 'Psíquico', lucha: 'Lucha', oscuro: 'Oscuridad', metal: 'Metal', dragon: 'Dragón', incoloro: 'Incoloro', hada: 'Hada', partidario: 'Partidario', objeto: 'Objeto', estadio: 'Estadio', herramienta: 'Herramienta', energia: 'Energía especial' };
 // En cuántos sobres sale una carta en particular (muestras de TCGplayer; la RGB, de un conteo de 4,063 sobres).
 // Delta Reign: conteo de 2,152 sobres abiertos en YouTube. Ahí solo salieron 3 doradas, así que esa se estima con las tres colecciones anteriores.
 const UNO_DE = [
   { rr: 57, ir: 91, sir: 205, fut: 240, rgb: 12189, cla: 300, pik: 30, ene: 8 },
   { rr: 49, ur: 217, ir: 103, sir: 496, mhr: 956 },
   { rr: 48, ur: 217, ir: 100, sir: 480, mhr: 1081 },
-  { rr: 48, ur: 214, ir: 123, sir: 497, mhr: 1100 }
+  { rr: 48, ur: 214, ir: 123, sir: 497, mhr: 1100 },
+  // Black Bolt y White Flare: poco más de 700 sobres abiertos por TCGplayer, entre las cartas que trae cada una. No les salió ninguna Black White: va sin dato.
+  { rr: 28, ur: 137, ir: 421, sir: 560, p: 262, m: 1401 },
+  { rr: 28, ur: 137, ir: 427, sir: 560, p: 262, m: 1401 },
+  {}
 ];
-const ESPECIAL = new Set(['ur', 'ir', 'sir', 'fut', 'mhr', 'rgb', 'cla']);
+const ESPECIAL = new Set(['ur', 'ir', 'sir', 'fut', 'mhr', 'bw', 'rgb', 'cla']);
 const PESO = 19.85;
 
 const $ = id => document.getElementById(id);
@@ -34,21 +45,25 @@ const miles = n => Math.round(n).toLocaleString('es-MX');
 const pesos = usd => '$' + miles(Math.max(1, usd * PESO));
 const llano = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9/]+/g, ' ').trim();
 const plural = (n, uno, varios) => n === 1 ? uno : varios;
-// En el celular, el nombre de cada colección va en dos líneas para que quepan las cuatro
+// En el celular, el nombre de cada colección va en dos líneas para que quepan más
 const dosLineas = s => s.split(' ').map(p => `<span>${p}</span>`).join(' ');
 const calma = matchMedia('(prefers-reduced-motion: reduce)');
+const suma = l => l.reduce((a, b) => a + b, 0), tope = n => Math.min(999, Math.max(0, n | 0));
 
 const cartas = CARTAS.map((x, i) => {
   const c = { i, set: x[0], id: x[1], num: x[2], nom: x[3], es: x[4], rareza: x[5], tipo: x[6], ilus: x[7], usd: x[8], tcg: x[9] };
   c.k = COL[c.set].id + '-' + c.id;
+  c.numero = parseInt(c.num.replace(/^\D+/, ''), 10);
+  const [b, p, idP, m, idM] = x[10] || [];
+  c.ver = [{ id: 'n', usd: c.usd, tcg: c.tcg }, { id: 'b', usd: b, tcg: c.tcg }, { id: 'p', usd: p, tcg: idP }, { id: 'm', usd: m, tcg: idM }].filter(v => v.usd);
   const t = c.tipo.startsWith('energia-') ? 'Energía ' + TIPO[c.tipo.slice(8)] : TIPO[c.tipo];
   c.tipoNom = t;
   if (c.rareza === 'pik') c.serie = +c.id - 22; // los Pikachu traen además su propio conteo: 08/30
-  c.texto = ' ' + llano([c.nom, c.es, c.num, c.num.replace(/^0+/, ''), c.serie ? `${String(c.serie).padStart(2, '0')}/30 ${c.serie}/30` : '', t, c.ilus, RAREZA[c.rareza][0], RAREZA[c.rareza][1]].join(' '));
+  c.texto = ' ' + llano([c.nom, c.es, c.num, c.set === PROMOS ? c.id + ' ' + c.numero : c.num.replace(/^0+/, ''), c.serie ? `${String(c.serie).padStart(2, '0')}/30 ${c.serie}/30` : '', t, c.ilus, RAREZA[c.rareza][0], RAREZA[c.rareza][1]].join(' '));
   return c;
 });
 const porClave = new Map(cartas.map(c => [c.k, c]));
-const deCol = COL.map((_, s) => cartas.filter(c => c.set === s));
+const deCol = COL.map((_, s) => cartas.filter(c => c.set === s)), hayBrillosas = deCol.map(l => l.some(c => c.ver.length > 1));
 
 /* ---------- Guardado en el aparato ---------- */
 const LLAVE = 'mis-cartas-v1', LLAVE_UI = 'mis-cartas-ui';
@@ -64,24 +79,34 @@ const gemela = {
   async lee() { try { const b = await this.abre(); return await new Promise(si => { const r = b.transaction('e').objectStore('e').get('estado'); r.onsuccess = () => si(r.result || null); r.onerror = () => si(null); }); } catch (e) { return null; } },
   async pon(v) { try { const b = await this.abre(); b.transaction('e', 'readwrite').objectStore('e').put(JSON.parse(JSON.stringify(v)), 'estado'); } catch (e) { /* sin IndexedDB */ } }
 };
-function limpia(x) { // solo entra lo que tiene la forma correcta
-  const r = {};
-  if (x && typeof x === 'object') for (const k in x) {
-    const d = x[k];
-    if (porClave.has(k) && d && typeof d === 'object') {
-      r[k] = { b: d.b ? 1 : 0, n: Math.min(999, Math.max(0, d.n | 0)), t: Number.isFinite(d.t) && d.t < 9e15 ? d.t : 1 };
-      if (d.x > 0) r[k].x = Math.min(999, d.x | 0); // cuántas ya se exportaron a Collectr
-      if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(d.d)) { r[k].d = d.d; r[k].h = Math.min(999, Math.max(0, d.h | 0)); } // cuántas salieron ese día
-    }
-  }
+// Un número por versión. Un número solo, como se guardaba antes de separar las versiones, es de la normal.
+const porVersion = (c, x) => c.ver.map((_, i) => tope(Array.isArray(x) ? x[i] : i ? 0 : x));
+// La marca de una carta con la forma correcta. b: la busco. n: cuántas tengo en total. v: cuántas de cada versión. t: cuándo se marcó.
+// x: cuántas ya se exportaron a Collectr. d y h: qué día fue la última y cuántas salieron ese día.
+function renglon(c, d) {
+  const v = porVersion(c, d.v === undefined ? d.n : d.v), uno = l => c.ver.length > 1 ? l : l[0];
+  // Un celular con la página sin actualizar solo cambia el total: la diferencia se ajusta en la normal y, si no alcanza, en las que brillan
+  let dif = tope(d.n) - suma(v);
+  for (let i = 0; dif && i < v.length; i++) { const n = Math.max(0, v[i] + dif); dif -= n - v[i]; v[i] = n; }
+  const r = { b: d.b ? 1 : 0, n: suma(v), t: Number.isFinite(d.t) && d.t < 9e15 ? d.t : 1 }, ex = porVersion(c, d.x);
+  if (v.length > 1) r.v = v; // siempre completo: la nube junta campo por campo y uno que falte se quedaría con lo de antes
+  if (suma(ex)) r.x = uno(ex);
+  if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(d.d)) { r.d = d.d; r.h = uno(porVersion(c, d.h)); }
   return r;
 }
-// Junta dos versiones: por cada carta gana la marca más reciente. Devuelve las claves que cambiaron aquí.
+function limpia(x) { // solo entra lo que tiene la forma correcta
+  const r = {};
+  if (x && typeof x === 'object') for (const k in x) { const c = porClave.get(k), d = x[k]; if (c && d && typeof d === 'object') r[k] = renglon(c, d); }
+  return r;
+}
+const iguales = (a, b) => ['b', 'n', 'v', 'x', 'd', 'h'].every(p => JSON.stringify(a[p] || 0) === JSON.stringify(b[p] || 0));
+// Junta dos versiones de lo guardado: por cada carta gana la marca más reciente. Devuelve las claves que cambiaron aquí.
 function junta(otras) {
   const nuevas = [];
   for (const [k, d] of Object.entries(limpia(otras))) {
     const a = E.cartas[k];
-    if (!a || d.t > a.t) { if (!a || ['b', 'n', 'x', 'd', 'h'].some(p => (a[p] || 0) !== (d[p] || 0))) nuevas.push(k); E.cartas[k] = d; }
+    // Con la misma hora gana la que sí trae separadas las brillosas: la otra pasó por una página sin actualizar
+    if (!a || d.t > a.t || (d.t === a.t && a.v && d.n === a.n && d.v[0] < a.v[0])) { if (!a || !iguales(a, d)) nuevas.push(k); E.cartas[k] = d; }
   }
   return nuevas;
 }
@@ -95,17 +120,20 @@ function gemelaYa() { clearTimeout(guardaT); guardaT = 0; gemela.pon(E); }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && guardaT) gemelaYa(); });
 addEventListener('pagehide', () => { if (guardaT) gemelaYa(); });
 const de = c => E.cartas[c.k] || { b: 0, n: 0, t: 0 };
+const copias = c => { const d = de(c); return porVersion(c, d.v || d.n); }; // cuántas tengo de cada versión
+const brillan = c => suma(copias(c).slice(1)), valeDe = c => copias(c).reduce((s, n, i) => s + n * c.ver[i].usd, 0);
 // La hora de cada marca nunca va para atrás: si un celular trae el reloj adelantado, el otro de todos modos puede corregirla
 const cuando = c => Math.max(Date.now(), de(c).t + 1);
 let pidioPersistir = false;
 function cambia(c, d) {
-  E.cartas[c.k] = { ...de(c), ...d, t: cuando(c) };
+  E.cartas[c.k] = renglon(c, { ...de(c), ...d, ...(d.v ? { n: suma(d.v) } : {}), t: cuando(c) });
   guarda(); refresca(c); pintaBanda(); pintaFiltros();
   if (window.nube) nube.sube(c.k);
   if (!pidioPersistir) { pidioPersistir = true; try { navigator.storage?.persist?.(); } catch (e) { /* opcional */ } }
 }
 const hoyEs = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
-const mias = []; // las que marqué yo desde que abrí la página, para deshacer solo lo mío
+const hoyDe = c => { const d = de(c); return porVersion(c, d.d === hoyEs() ? d.h : 0); };
+const mias = []; // las que marqué yo desde que abrí la página («carta versión»), para deshacer solo lo mío
 const quitaMia = k => { const i = mias.lastIndexOf(k); if (i >= 0) mias.splice(i, 1); };
 
 /* ---------- Acciones ---------- */
@@ -114,24 +142,73 @@ function busco(c) {
   cambia(c, { b });
   avisa(b ? `Apartaste ${c.nom}` : `Quitaste ${c.nom} de las que buscas`, () => cambia(c, { b: b ? 0 : 1 }));
 }
-function salio(c, n) { // n: cuántas tienes ahora
-  const a = de(c), dia = hoyEs(), h = a.d === dia ? a.h || 0 : 0;
-  if (n > a.n) mias.push(c.k); else quitaMia(c.k);
-  cambia(c, { n, d: dia, h: Math.max(0, h + n - a.n) });
-  return () => { if (n > a.n) quitaMia(c.k); cambia(c, { n: a.n, d: a.d || dia, h: a.d ? a.h || 0 : 0 }); };
+const conVersion = (c, i) => !i ? c.nom : c.ver[i].id === 'b' ? c.nom + ' brillosa' : `${c.nom} ${VERSION[c.ver[i].id][0]}`;
+function salio(c, i, n) { // n: cuántas tienes ahora de esa versión
+  const v = copias(c), h = hoyDe(c), antes = v[i], hoy = h[i], k = c.k + ' ' + i;
+  v[i] = tope(n); h[i] = Math.max(0, hoy + v[i] - antes);
+  const mas = v[i] > antes;
+  if (mas) mias.push(k); else quitaMia(k);
+  cambia(c, { v, d: hoyEs(), h });
+  return () => { const w = copias(c), g = hoyDe(c); w[i] = antes; g[i] = hoy; if (mas) quitaMia(k); cambia(c, { v: w, d: hoyEs(), h: g }); };
 }
-function palomea(c) {
-  const n = de(c).n, deshace = salio(c, n ? 0 : 1);
-  avisa(n ? `Quitaste ${c.nom} de las que tienes` : `Te salió ${c.nom}`, deshace);
+
+/* ---------- Cuántas tengo de cada versión ---------- */
+// Un renglón por versión con sus botones de menos y más. Con «elige», tocar el nombre además enseña esa versión en 3D.
+function pintaVersiones(e, c, elige) {
+  if (e.dataset.k !== c.k) {
+    e.dataset.k = c.k;
+    e.innerHTML = c.ver.map((v, i) => {
+      const [nom, una] = c.ver.length > 1 ? VERSION[v.id] : ['Copias', 'copia'], t = `<b>${nom}</b><small>≈\u00a0${pesos(v.usd)}</small>`;
+      return `<div class="version de-${v.id}" data-i="${i}">${elige ? `<button type="button" class="cual">${t}</button>` : `<span class="cual">${t}</span>`}<span class="paso"><button type="button" data-mas="-1" aria-label="Quitar una ${una}">−</button><output aria-label="Tienes"></output><button type="button" data-mas="1" aria-label="Agregar una ${una}">+</button></span></div>`;
+    }).join('');
+  }
+  const v = copias(c);
+  [...e.children].forEach((f, i) => {
+    f.querySelector('output').textContent = v[i]; f.querySelector('[data-mas="-1"]').disabled = !v[i];
+    if (elige) f.querySelector('.cual').setAttribute('aria-pressed', visor.i === i);
+  });
+}
+// Devuelve la versión a la que le sumaste una, o nada
+function masMenos(e, c) {
+  const b = e.target.closest('[data-mas]'); if (!b) return;
+  const i = +b.closest('.version').dataset.i, m = +b.dataset.mas; salio(c, i, copias(c)[i] + m);
+  if (m > 0) return i;
+  if (b.disabled) b.parentNode.lastElementChild.focus({ preventScroll: true });
+}
+// Panel de abajo: sale al tocar la palomita o los destellos de una carta, sin tapar la lista
+const contador = { c: null, raf: 0 };
+function abreContador(c) {
+  contador.c = c; $('c-nom').textContent = c.nom; $('c-num').textContent = c.num;
+  pintaVersiones($('c-ver'), c); $('contador').hidden = false; document.body.classList.add('contando');
+  const alto = $('contador').offsetHeight, r = celdas.get(c.k).getBoundingClientRect(), sobra = r.bottom - (innerHeight - alto - 10);
+  document.body.style.setProperty('--sobre', alto + 12 + 'px');
+  if (sobra > 0) scrollBy({ top: sobra, behavior: calma.matches ? 'auto' : 'smooth' });
+}
+function cierraContador() { if (!contador.c) return; contador.c = null; $('contador').hidden = true; document.body.classList.remove('contando'); document.body.style.removeProperty('--sobre'); }
+$('c-ver').onclick = e => { if (contador.c) masMenos(e, contador.c); };
+$('c-cierra').onclick = cierraContador;
+addEventListener('keydown', e => { if (e.key === 'Escape') cierraContador(); });
+// Si la carta ya salió de la pantalla, el panel se quita solo
+addEventListener('scroll', () => {
+  if (contador.c && !contador.raf) contador.raf = requestAnimationFrame(() => {
+    contador.raf = 0; const e = contador.c && celdas.get(contador.c.k); if (!e) return;
+    const r = e.getBoundingClientRect(); if (!e.isConnected || r.bottom < 0 || r.top > innerHeight) cierraContador();
+  });
+}, { passive: true });
+// La primera vez la marca; si ya la tienes, solo abre el panel. En las que brillan de varias maneras, ahí se elige cuál.
+function toca(c, brillosa) {
+  if (brillosa ? c.ver.length === 2 && !copias(c)[1] : !copias(c)[0]) salio(c, brillosa ? 1 : 0, 1);
+  abreContador(c);
 }
 
 /* ---------- Ilustraciones ---------- */
 // Primero TCGdex y, si falla, TCGplayer. En las doradas va al revés: solo la de TCGplayer trae las líneas grabadas de la carta.
-function fuentes(c, grande) {
-  const t = `https://tcgplayer-cdn.tcgplayer.com/product/${c.tcg}_${grande ? 'in_1000x1000' : '400w'}.jpg`;
-  if (!/^\d+$/.test(c.id)) return [t];
-  const d = `https://assets.tcgdex.net/en/me/${COL[c.set].carpeta}/${c.id}/${grande ? 'high' : 'low'}.webp`;
-  return c.rareza === 'mhr' ? [t, d] : [d, t];
+// Las versiones Poké Ball y Master Ball tienen su propia foto en TCGplayer; si falta, se ve la normal.
+function fuentes(c, grande, i) {
+  const foto = (id, g) => `https://tcgplayer-cdn.tcgplayer.com/product/${id}_${g ? 'in_1000x1000' : '400w'}.jpg`, t = foto(c.tcg, grande), v = c.ver[i || 0].tcg;
+  let l = grande ? [t, foto(c.tcg)] : [t];
+  if (COL[c.set].dex && /^\d+$/.test(c.id)) { const d = `https://assets.tcgdex.net/en/${COL[c.set].dex}/${c.id}/${grande ? 'high' : 'low'}.webp`; l = c.rareza === 'mhr' ? [t, d] : [d, t]; }
+  return v === c.tcg ? l : [foto(v, grande), ...l];
 }
 function imagen(c) {
   const img = new Image(), f = fuentes(c, false); let i = 0;
@@ -142,7 +219,7 @@ function imagen(c) {
   img.src = f[0];
   return img;
 }
-const boton = c => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ver'; b.dataset.k = c.k; b.setAttribute('aria-label', `Ver ${c.nom}, ${c.num}`); b.innerHTML = `<span class="hueco">${esc(c.nom)}<br>${esc(c.num)}</span>`; b.append(imagen(c)); return b; };
+const boton = (c, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ver'; b.dataset.k = c.k; b.setAttribute('aria-label', `Ver ${c.nom}, ${c.num}`); b.innerHTML = `<span class="hueco">${esc(c.nom)}<br>${esc(c.num)}</span>`; b.append(imagen(c)); if (i) { b.dataset.i = i; b.insertAdjacentHTML('beforeend', `<span class="luz">${ico('brillo')}</span>`); } return b; };
 
 /* ---------- Reja ---------- */
 const celdas = new Map();
@@ -150,23 +227,23 @@ function celda(c) {
   let e = celdas.get(c.k);
   if (e) return e;
   e = document.createElement('article');
-  e.className = 'celda' + (acabadoDe(c) !== 'nada' ? ' foil' : ''); e.dataset.k = c.k;
+  e.className = 'celda'; e.dataset.k = c.k;
   e.append(boton(c));
   e.insertAdjacentHTML('beforeend', `<p class="nom" title="${esc(c.nom)}">${esc(c.nom)}</p><p class="dat"><span>${esc(c.num)}</span><span>${pesos(c.usd)}</span></p>
-    <div class="marcas"><button class="m-b" aria-label="Busco ${esc(c.nom)}, ${esc(c.num)}">${ico('estrella')}</button><button class="m-s" aria-label="Me salió ${esc(c.nom)}, ${esc(c.num)}">${ico('palomita')}</button></div>`);
+    <div class="marcas"><button class="m-b" aria-label="Busco ${esc(c.nom)}, ${esc(c.num)}">${ico('estrella')}</button><button class="m-s">${ico('palomita')}<b></b></button>${c.ver.length > 1 ? `<button class="m-r">${ico('brillo')}<b></b></button>` : ''}</div>`);
   celdas.set(c.k, e); marca(e, c);
   return e;
 }
 function marca(e, c) {
-  const d = de(c);
-  e.classList.toggle('tengo', d.n > 0);
+  const d = de(c), n = copias(c)[0], r = brillan(c);
+  e.classList.toggle('tengo', d.n > 0); e.classList.toggle('foil', r > 0 || acabadoDe(c) !== 'nada');
   e.querySelector('.m-b').setAttribute('aria-pressed', !!d.b);
-  e.querySelector('.m-s').setAttribute('aria-pressed', d.n > 0);
-  let v = e.querySelector('.veces');
-  if (d.n > 1) { if (!v) { v = document.createElement('span'); v.className = 'veces'; e.querySelector('.ver').append(v); } v.textContent = '×' + d.n; } else if (v) v.remove();
+  const pon = (b, n, que) => { b.setAttribute('aria-pressed', n > 0); b.classList.toggle('muchas', n > 9); b.lastElementChild.textContent = n || ''; b.setAttribute('aria-label', `${c.nom}, ${c.num}${que}: ${n ? 'tienes ' + n : 'no la tienes'}`); };
+  pon(e.querySelector('.m-s'), n, c.ver.length > 1 ? ', normal' : ''); if (c.ver.length > 1) pon(e.querySelector('.m-r'), r, ', brillosa');
 }
 function refresca(c) {
   const e = celdas.get(c.k); if (e) marca(e, c);
+  if (contador.c === c) pintaVersiones($('c-ver'), c);
   if ($('visor').open && visor.c === c) pintaMarcasVisor();
   if ($('alta').open) { pintaHallada(); pintaHoy(); }
 }
@@ -174,16 +251,17 @@ function refresca(c) {
 /* ---------- Filtros ---------- */
 const ui = Object.assign({ col: 0, estado: 'todas', rarezas: [], orden: 'num', atenua: false, giro: false }, leeLS(LLAVE_UI) || {});
 if (!COL[ui.col]) ui.col = 0;
+if (ui.estado === 'brillosas' && !hayBrillosas[ui.col]) ui.estado = 'todas';
 const guardaUI = () => ponLS(LLAVE_UI, ui);
 const ESTADOS = [
-  ['todas', 'Todas', () => true], ['busco', 'Las que busco', d => d.b, 'Las que buscamos'], ['tengo', 'Ya me salieron', d => d.n > 0, 'Ya nos salieron'],
-  ['faltan', 'Me faltan', d => !d.n, 'Nos faltan'], ['repetidas', 'Repetidas', d => d.n > 1]
+  ['todas', 'Todas', () => true], ['busco', 'Las que busco', c => de(c).b, 'Las que buscamos'], ['tengo', 'Ya me salieron', c => de(c).n > 0, 'Ya nos salieron'],
+  ['faltan', 'Me faltan', c => !de(c).n, 'Nos faltan'], ['brillosas', 'Brillosas', c => brillan(c) > 0], ['repetidas', 'Repetidas', c => copias(c).some(n => n > 1)]
 ];
 const pasa = (c, partes) => partes.every(p => c.texto.includes(' ' + p));
 let visibles = [];
 function filtra(col) {
-  const partes = llano($('busca').value).split(' ').filter(Boolean), est = ESTADOS.find(e => e[0] === ui.estado)[2];
-  let l = deCol[col].filter(c => est(de(c)) && (!ui.rarezas.length || ui.rarezas.includes(c.rareza)) && pasa(c, partes));
+  const partes = llano($('busca').value).split(' ').filter(Boolean), est = (ESTADOS.find(e => e[0] === ui.estado) || ESTADOS[0])[2];
+  let l = deCol[col].filter(c => est(c) && (!ui.rarezas.length || ui.rarezas.includes(c.rareza)) && pasa(c, partes));
   // Si escribe un número exacto, esa carta va primero
   const n = $('busca').value.trim().replace(/^0+(?=\d)/, '');
   const pr = c => (/^\d+$/.test(n) && String(parseInt(c.id, 10)) === n) || c.num.toLowerCase() === n.toLowerCase() ? 0 : 1;
@@ -191,14 +269,14 @@ function filtra(col) {
   return l.sort((a, b) => (n ? pr(a) - pr(b) : 0) || orden(a, b));
 }
 function pinta() {
-  document.body.dataset.col = ui.col;
+  const { color, tinta } = COL[ui.col]; document.body.style.setProperty('--c', color); document.body.style.setProperty('--ct', tinta);
   document.body.classList.toggle('atenua', ui.atenua);
-  document.querySelector('meta[name=theme-color]').content = COL[ui.col].color;
+  document.querySelector('meta[name=theme-color]').content = color;
   for (const b of $('tabs').children) { const s = +b.dataset.col === ui.col; b.setAttribute('aria-selected', s); b.tabIndex = s ? 0 : -1; }
   pintaBanda(); pintaFiltros(); pintaReja();
 }
 function pintaReja() {
-  visibles = filtra(ui.col);
+  cierraContador(); visibles = filtra(ui.col);
   $('reja').replaceChildren(...visibles.map(celda));
   for (const c of visibles) marca(celdas.get(c.k), c);
   pintaNota();
@@ -207,7 +285,7 @@ function pintaNota() {
   const q = $('busca').value.trim(), n = $('nota'), v = $('vacio');
   const sueltas = visibles.filter(c => !de(c).n);
   let t = `${visibles.length} ${plural(visibles.length, 'carta', 'cartas')}`;
-  if (ui.estado === 'busco' && sueltas.length) t += `. Comprar ${plural(sueltas.length, 'la que te falta', 'las ' + sueltas.length + ' que te faltan')} sale en ≈ ${pesos(sueltas.reduce((s, c) => s + c.usd, 0))}`;
+  if (ui.estado === 'busco' && sueltas.length) t += `. Comprar ${plural(sueltas.length, 'la que te falta', 'las ' + sueltas.length + ' que te faltan')} sale en ≈\u00a0${pesos(sueltas.reduce((s, c) => s + c.usd, 0))}`;
   n.textContent = visibles.length ? t : '';
   if (q) for (let s = 0; s < COL.length; s++) if (s !== ui.col) {
     const m = filtra(s).length; if (!m) continue;
@@ -219,7 +297,7 @@ function pintaNota() {
     const [msg, bot] = q ? ['Ninguna carta coincide con esa búsqueda.', 'Borrar la búsqueda'] : {
       busco: ['Todavía no apartas ninguna. Toca la estrella de una carta y aquí se junta con las demás que buscas.', 'Ver todas'],
       tengo: ['Aún no marcas ninguna. Cuando te salga una, toca su palomita o usa el botón de abajo.', 'Ver todas'],
-      faltan: ['No te falta ninguna con estos filtros.', 'Ver todas'], repetidas: ['No tienes repetidas con estos filtros.', 'Ver todas']
+      faltan: ['No te falta ninguna con estos filtros.', 'Ver todas'], brillosas: ['Aún no marcas ninguna brillosa. Toca los destellos de una carta para anotarla.', 'Ver todas'], repetidas: ['No tienes repetidas con estos filtros.', 'Ver todas']
     }[ui.estado] || ['No hay cartas con estos filtros.', 'Ver todas'];
     v.innerHTML = `<p>${msg}</p><button class="boton" type="button" data-limpia>${bot}</button>`;
   }
@@ -229,21 +307,29 @@ function pintaBanda() {
   const l = deCol[ui.col], t = l.filter(c => de(c).n), falta = l.length - t.length;
   $('tengo').textContent = t.length; $('deTotal').textContent = `de ${l.length}`;
   $('barra').style.width = (t.length / l.length * 100) + '%';
-  const vale = t.reduce((s, c) => s + c.usd * de(c).n, 0);
-  $('resumen').textContent = !t.length ? (enSerie() ? 'Marquen las que ya salieron y aquí ven su avance.' : 'Marca las que ya te salieron y aquí ves tu avance.') : !falta ? `Colección completa. Vale ≈ ${pesos(vale)}.` : enSerie() ? `Les faltan ${falta}. Lo que tienen vale ≈ ${pesos(vale)}.` : `Te faltan ${falta}. Lo que tienes vale ≈ ${pesos(vale)}.`;
+  const dos = enSerie(), n = suma(t.map(c => de(c).n)), b = suma(t.map(brillan)), vale = pesos(suma(t.map(valeDe)));
+  const cuantas = `${dos ? 'Llevan' : 'Llevas'} ${n} ${plural(n, 'copia', 'copias')}${b ? ` (${b} ${plural(b, 'brillosa', 'brillosas')})` : ''} y ${plural(n, 'vale', 'valen')} ≈\u00a0${vale}.`;
+  $('resumen').textContent = !t.length ? (dos ? 'Marquen las que ya salieron y aquí ven su avance.' : 'Marca las que ya te salieron y aquí ves tu avance.') : `${!falta ? 'Colección completa.' : `${dos ? 'Les' : 'Te'} ${plural(falta, 'falta', 'faltan')} ${falta}.`} ${cuantas}`;
 }
 function pintaFiltros() {
   const l = deCol[ui.col];
-  $('estados').innerHTML = ESTADOS.map(([k, n, f, dos]) => `<button type="button" data-estado="${k}" aria-pressed="${ui.estado === k}">${enSerie() && dos || n}<small>${l.filter(c => f(de(c))).length}</small></button>`).join('');
+  $('estados').innerHTML = ESTADOS.filter(e => e[0] !== 'brillosas' || hayBrillosas[ui.col]).map(([k, n, f, dos]) => `<button type="button" data-estado="${k}" aria-pressed="${ui.estado === k}">${enSerie() && dos || n}<small>${l.filter(f).length}</small></button>`).join('');
   const hay = [...new Set(l.map(c => c.rareza))].sort((a, b) => RAREZA[b][2] - RAREZA[a][2]);
+  $('rarezas').hidden = hay.length < 2;
   $('rarezas').innerHTML = hay.map(r => { const g = l.filter(c => c.rareza === r), t = g.filter(c => de(c).n).length; return `<button type="button" data-rareza="${r}" aria-pressed="${ui.rarezas.includes(r)}" aria-label="${RAREZA[r][1]}, ${t} de ${g.length}">${RAREZA[r][0]}<small>${t}/${g.length}</small></button>`; }).join('');
 }
 function conScroll(id, f) { const e = $(id), x = e.scrollLeft; f(); e.scrollLeft = x; }
-function cambiaCol(s) { ui.col = s; const hay = new Set(deCol[s].map(c => c.rareza)); ui.rarezas = ui.rarezas.filter(r => hay.has(r)); guardaUI(); $('estados').scrollLeft = $('rarezas').scrollLeft = 0; pinta(); }
+// La colección elegida queda a la vista aunque no quepan todas
+const centra = (b, ya) => b.parentNode.scrollTo({ left: b.offsetLeft - (b.parentNode.clientWidth - b.offsetWidth) / 2, behavior: ya || calma.matches ? 'auto' : 'smooth' });
+function cambiaCol(s) {
+  ui.col = s; const hay = new Set(deCol[s].map(c => c.rareza)); ui.rarezas = ui.rarezas.filter(r => hay.has(r));
+  if (ui.estado === 'brillosas' && !hayBrillosas[s]) ui.estado = 'todas';
+  guardaUI(); $('estados').scrollLeft = $('rarezas').scrollLeft = 0; pinta(); centra($('tabs').children[s]);
+}
 
-$('tabs').innerHTML = COL.map((c, s) => `<button type="button" role="tab" data-col="${s}" aria-controls="reja">${dosLineas(c.nom)}</button>`).join('');
+$('tabs').innerHTML = COL.map((c, s) => `<button type="button" role="tab" data-col="${s}" aria-controls="reja" style="background:${c.color};color:${c.tinta}">${dosLineas(c.nom)}</button>`).join('');
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) cambiaCol(+b.dataset.col); };
-$('tabs').onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { cambiaCol((ui.col + d + 3) % 3); $('tabs').children[ui.col].focus(); } };
+$('tabs').onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { cambiaCol((ui.col + d + COL.length) % COL.length); $('tabs').children[ui.col].focus(); } };
 $('estados').onclick = e => { const b = e.target.closest('button'); if (!b) return; ui.estado = b.dataset.estado; guardaUI(); conScroll('estados', pintaFiltros); pintaReja(); };
 $('rarezas').onclick = e => { const b = e.target.closest('button'); if (!b) return; const r = b.dataset.rareza; ui.rarezas = ui.rarezas.includes(r) ? ui.rarezas.filter(x => x !== r) : [...ui.rarezas, r]; guardaUI(); conScroll('rarezas', pintaFiltros); pintaReja(); };
 let buscaT = 0;
@@ -256,7 +342,7 @@ $('vacio').onclick = e => { if (!e.target.closest('[data-limpia]')) return; if (
 $('reja').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   const c = porClave.get(b.closest('.celda').dataset.k);
-  if (b.classList.contains('m-b')) busco(c); else if (b.classList.contains('m-s')) palomea(c); else abreVisor(c, visibles, b);
+  if (b.classList.contains('m-b')) busco(c); else if (b.classList.contains('m-s')) toca(c); else if (b.classList.contains('m-r')) toca(c, true); else abreVisor(c, visibles, b);
 };
 
 /* ---------- Aviso con deshacer ---------- */
@@ -272,14 +358,15 @@ function avisa(texto, deshace) {
 $('aviso').querySelector('button').onclick = () => { $('aviso').hidden = true; if (avisoF) avisoF(); avisoF = null; };
 
 /* ---------- Carta en 3D ---------- */
-const visor = { lista: [], c: null, x: 0, y: 0, mx: 0, my: 0, toca: false, est: 0, raf: 0, t: 0, brillo: undefined, caja: null };
+const visor = { lista: [], c: null, i: 0, x: 0, y: 0, mx: 0, my: 0, toca: false, est: 0, raf: 0, t: 0, brillo: undefined, caja: null };
 const giro = { va: false, b0: null, g0: null, x: 0, y: 0 };
 const entre = (v, a, b) => Math.min(b, Math.max(a, v));
-function abreVisor(c, lista, desde, fiesta) {
+function abreVisor(c, lista, desde, fiesta, i) { // i: qué versión enseña; si no se dice, la primera que tengas
+  cierraContador();
   visor.lista = lista && lista.length ? lista : [c];
   const v = $('visor'), r = desde && desde.getBoundingClientRect();
   if (ui.giro) enciendeGiro(true);
-  ponCarta(c, desde && desde.querySelector('img'));
+  ponCarta(c, desde && desde.querySelector('img'), i);
   if (!v.open) v.showModal();
   v.scrollTop = 0;
   if (visor.brillo === undefined) visor.brillo = crearBrillo($('v-luz'));
@@ -300,49 +387,63 @@ function mide() {
   while (o && o !== $('visor')) { x += o.offsetLeft; y += o.offsetTop; o = o.offsetParent; }
   visor.caja = { x: p.left + x + w / 2, y: p.top + y + h / 2 - $('visor').scrollTop, width: w, height: h };
   if (visor.brillo) visor.brillo.medida(w, h);
-  const cara = $('v-carta').firstElementChild, foil = acabadoDe(visor.c) !== 'nada';
+  const cara = $('v-carta').firstElementChild, foil = acabadoDe(visor.c, visor.i) !== 'nada';
   cara.classList.toggle('plano', foil && !visor.brillo); cara.classList.toggle('brilla', foil && !!visor.brillo);
 }
 addEventListener('resize', () => { if ($('visor').open) mide(); });
 $('visor').addEventListener('scroll', () => { if ($('visor').open) mide(); }, { passive: true });
 let pideImg = 0;
-function ponCarta(c, mini) {
+const rarezaNom = c => RAREZA[c.rareza][1].toLowerCase().replace('(sir)', '(SIR)').replace('rgb', 'RGB').replace('pikachu', 'Pikachu').replace('black white', 'Black White');
+function ponCarta(c, mini, i) {
   visor.c = c;
-  const i = visor.lista.indexOf(c), n = visor.lista.length;
-  $('v-lugar').textContent = n > 1 ? `${i + 1} de ${n}` : COL[c.set].nom;
+  const j = visor.lista.indexOf(c), n = visor.lista.length, varias = c.ver.length > 1;
+  $('v-lugar').textContent = n > 1 ? `${j + 1} de ${n}` : COL[c.set].nom;
   $('v-ant').style.visibility = $('v-sig').style.visibility = n > 1 ? '' : 'hidden';
   $('v-nom').textContent = c.nom;
-  $('v-sub').textContent = `${c.num}, ${RAREZA[c.rareza][1].toLowerCase().replace('(sir)', '(SIR)').replace('rgb', 'RGB').replace('pikachu', 'Pikachu')}`;
+  $('v-sub').textContent = `${c.num}, ${rarezaNom(c)}${varias && c.ilus ? `. Ilustra ${c.ilus}` : ''}`;
   $('v-hueco').textContent = c.nom;
-  const u = UNO_DE[c.set][c.rareza], d = [['Vale', `≈ ${pesos(c.usd)}`]];
-  if (u) d.push(['Sale en', `1 de ${miles(u)} sobres`]);
-  if (c.ilus) d.push(['Ilustra', c.ilus]);
-  $('v-datos').innerHTML = d.map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('');
-  $('v-liga').href = `https://www.tcgplayer.com/product/${c.tcg}`;
-  pintaMarcasVisor();
-  // Primero la miniatura que ya está cargada; luego la grande
-  const img = $('v-img'), turno = ++pideImg, f = fuentes(c, true);
-  const chica = mini && mini.complete && mini.naturalWidth ? mini.currentSrc : '';
+  $('visor').classList.toggle('varias', varias); $('visor').style.setProperty('--ficha', varias ? 262 + 57 * c.ver.length + 'px' : '356px');
+  const img = $('v-img'), chica = mini && mini.complete && mini.naturalWidth ? mini.currentSrc : ''; // primero la miniatura que ya está cargada
   if (chica) img.src = chica; else img.removeAttribute('src');
-  img.style.visibility = chica ? '' : 'hidden';
-  const trae = j => { if (j >= f.length) return; const g = new Image(); g.referrerPolicy = 'no-referrer'; g.onload = () => { if (turno === pideImg) { img.src = f[j]; img.style.visibility = ''; } }; g.onerror = () => trae(j + 1); g.src = f[j]; };
-  trae(0);
+  img.style.visibility = chica ? '' : 'hidden'; visor.foto = '';
+  ponVersion(i !== undefined ? i : Math.max(0, copias(c).findIndex(n => n > 0)));
+}
+function ponVersion(i) {
+  const c = visor.c, v = c.ver[visor.i = i], varias = c.ver.length > 1, u = UNO_DE[c.set][i ? v.id : c.rareza], sale = u ? `1 de ${miles(u)} sobres` : '';
+  const d = varias ? [] : [['Vale', `≈\u00a0${pesos(c.usd)}`]];
+  if (sale && !varias) d.push(['Sale en', sale]);
+  if (c.ilus && !varias) d.push(['Ilustra', c.ilus]);
+  $('v-datos').innerHTML = d.map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('');
+  $('v-pista').textContent = !varias ? '' : v.id === 'n' ? (c.rareza === 'r' ? 'En la normal brilla solo el dibujo.' : 'La normal no brilla.') : v.id === 'b' ? 'En la brillosa brilla todo menos el dibujo.' : `Brilla con ${v.id === 'p' ? 'Poké Balls' : 'Master Balls'} en el fondo. Sale en ${sale}.`;
+  $('v-liga').href = `https://www.tcgplayer.com/product/${v.tcg}`;
+  pintaMarcasVisor();
+  // Luego la foto grande; la normal y la brillosa usan la misma
+  const img = $('v-img'), turno = ++pideImg, f = fuentes(c, true, i);
+  if (visor.foto !== f[0]) {
+    const trae = j => { if (j >= f.length) return; const g = new Image(); g.referrerPolicy = 'no-referrer'; g.onload = () => { if (turno === pideImg) { img.src = f[j]; img.style.visibility = ''; visor.foto = f[0]; } }; g.onerror = () => trae(j + 1); g.src = f[j]; };
+    trae(0);
+  }
   if (visor.brillo !== undefined && $('visor').open) mide();
 }
 function pintaMarcasVisor() {
-  const d = de(visor.c);
+  const c = visor.c, d = de(c), varias = c.ver.length > 1;
   $('v-busco').setAttribute('aria-pressed', !!d.b);
   $('v-busco').lastElementChild.textContent = d.b ? 'La buscas' : 'La busco';
-  $('v-salio').hidden = d.n > 0; $('v-cuenta').hidden = !d.n;
+  $('v-salio').hidden = varias || d.n > 0; $('v-cuenta').hidden = varias || !d.n; $('v-ver').hidden = !varias;
   $('v-n').textContent = `${enSerie() ? 'Tienen' : 'Tienes'} ${d.n}`;
+  if (varias) pintaVersiones($('v-ver'), c, true);
 }
 function mueve(d) { const l = visor.lista, i = l.indexOf(visor.c); if (l.length > 1) { const c = l[(i + d + l.length) % l.length], e = celdas.get(c.k); ponCarta(c, e && e.querySelector('img')); } }
 $('v-ant').onclick = () => mueve(-1); $('v-sig').onclick = () => mueve(1);
 $('visor').onkeydown = e => { if (e.key === 'ArrowLeft') mueve(-1); else if (e.key === 'ArrowRight') mueve(1); };
 $('v-busco').onclick = () => cambia(visor.c, { b: de(visor.c).b ? 0 : 1 });
-$('v-salio').onclick = () => { salio(visor.c, 1); estalla(); $('v-mas').focus({ preventScroll: true }); };
-$('v-mas').onclick = () => { salio(visor.c, de(visor.c).n + 1); estalla(); };
-$('v-menos').onclick = () => { salio(visor.c, de(visor.c).n - 1); if (!de(visor.c).n) $('v-salio').focus({ preventScroll: true }); };
+$('v-salio').onclick = () => { salio(visor.c, 0, 1); estalla(); $('v-mas').focus({ preventScroll: true }); };
+$('v-mas').onclick = () => { salio(visor.c, 0, de(visor.c).n + 1); estalla(); };
+$('v-menos').onclick = () => { salio(visor.c, 0, de(visor.c).n - 1); if (!de(visor.c).n) $('v-salio').focus({ preventScroll: true }); };
+$('v-ver').onclick = e => {
+  const b = e.target.closest('.cual'); if (b) { ponVersion(+b.parentNode.dataset.i); return; }
+  const i = masMenos(e, visor.c); if (i !== undefined) { if (i !== visor.i) ponVersion(i); estalla(); }
+};
 
 const c3 = $('v-carta');
 const apunta = e => { const f = visor.caja; if (!f) return; visor.mx = entre((e.clientX - f.x) / (f.width / 2), -1.1, 1.1); visor.my = entre((e.clientY - f.y) / (f.height / 2), -1.1, 1.1); };
@@ -360,7 +461,7 @@ function cuadro(ms) {
   c3.style.setProperty('--ry', (visor.x * 19).toFixed(2) + 'deg');
   c3.style.setProperty('--rx', (-visor.y * 15).toFixed(2) + 'deg');
   if (visor.est) { visor.est += dt / 1.15; if (visor.est >= 1) visor.est = 0; }
-  if (visor.brillo) visor.brillo.pinta(acabadoDe(visor.c), visor.x, visor.y, s, visor.est, .92);
+  if (visor.brillo) visor.brillo.pinta(acabadoDe(visor.c, visor.i), visor.x, visor.y, s, visor.est, .92);
 }
 // Giroscopio: la carta se mueve al inclinar el celular
 function oyeGiro(e) {
@@ -391,17 +492,18 @@ function halla(txt, col) {
   if (!t) return [];
   if ((m = t.match(/^([rgb])(\s*\/?\s*rgb)?$/i))) return [porClave.get('30-' + m[1].toUpperCase())];
   if ((m = t.match(/^(\d{1,3})\s*[/\-. *,]\s*(\d{2,3})$/))) return cartas.filter(c => { const p = c.num.split('/'); return (+p[0] === +m[1] && +p[1] === +m[2]) || (+m[2] === 30 && c.serie === +m[1]); });
-  if (/^\d{1,3}$/.test(t)) return [...deCol[col].filter(c => parseInt(c.num, 10) === +t), ...deCol[col].filter(c => c.serie === +t)];
+  if (/^\d{1,3}$/.test(t)) return [...deCol[col].filter(c => c.numero === +t), ...deCol[col].filter(c => c.serie === +t)];
   const p = llano(t).split(' ').filter(Boolean), en = l => l.filter(c => pasa(c, p));
   return p.length ? [...en(deCol[col]), ...en(cartas.filter(c => c.set !== col))].slice(0, 24) : [];
 }
 function abreAlta() {
-  alta.col = ui.col; alta.grupo = ''; $('a-num').value = ''; alta.res = []; alta.c = null;
-  $('alta').showModal(); $('alta').scrollTop = 0; pintaAlta(); $('a-num').focus();
+  cierraContador(); alta.col = ui.col; alta.grupo = ''; $('a-num').value = ''; alta.res = []; alta.c = null;
+  $('alta').showModal(); $('alta').scrollTop = 0; pintaAlta(); centra($('a-col').children[alta.col], true); $('a-num').focus();
 }
 function pintaAlta() {
-  $('alta').style.setProperty('--c', COL[alta.col].color); $('alta').style.setProperty('--ct', alta.col ? '#fff' : '#191300');
-  $('a-col').innerHTML = COL.map((c, s) => `<button type="button" data-s="${s}" aria-pressed="${s === alta.col}">${dosLineas(c.nom)}</button>`).join('');
+  $('alta').style.setProperty('--c', COL[alta.col].color); $('alta').style.setProperty('--ct', COL[alta.col].tinta);
+  if (!$('a-col').children.length) $('a-col').innerHTML = COL.map((c, s) => `<button type="button" data-s="${s}">${dosLineas(c.nom)}</button>`).join('');
+  for (const b of $('a-col').children) b.setAttribute('aria-pressed', +b.dataset.s === alta.col);
   $('a-den').textContent = COL[alta.col].den;
   const g = alta.col ? [] : ['pik', 'cla', 'ene', 'rgb'];
   $('a-grupos').hidden = !g.length;
@@ -418,49 +520,55 @@ function pintaHallada() {
     if (alta.grupo) { r.innerHTML = '<div class="otras"><p>Toca la que te salió.</p><div class="reja" style="padding:0;gap:10px"></div></div>'; r.querySelector('.reja').append(...alta.res.map(x => boton(x))); }
     return;
   }
-  const d = de(c), dos = enSerie(), marcaTxt = d.b && !d.n ? (dos ? 'La estaban buscando' : 'La estabas buscando') : d.n ? `Ya ${dos ? 'tienen' : 'tienes'} ${d.n}` : dos ? 'Todavía no la tienen' : 'Nueva para ti';
+  const d = de(c), dos = enSerie(), marcaTxt = d.b && !d.n ? (dos ? 'La estaban buscando' : 'La estabas buscando') : d.n ? `Ya ${dos ? 'tienen' : 'tienes'} ${cuantasDe(c)}` : dos ? 'Todavía no la tienen' : 'Nueva para ti';
   if (halladaDe !== c) {
     halladaDe = c;
-    r.innerHTML = `<div class="hallada"><div class="h-img"></div><div><h3>${esc(c.nom)}</h3><p>${esc(c.num)}, ${esc(RAREZA[c.rareza][1].toLowerCase().replace('(sir)', '(SIR)').replace('rgb', 'RGB').replace('pikachu', 'Pikachu'))}</p><p>≈ ${pesos(c.usd)}${c.ilus ? `. Ilustra ${esc(c.ilus)}` : ''}</p><span class="marca"></span><button class="boton" type="submit">${ico('palomita')}Me salió</button></div></div>`;
+    r.innerHTML = `<div class="hallada"><div class="h-img"></div><div><h3>${esc(c.nom)}</h3><p>${esc(c.num)}, ${esc(rarezaNom(c))}</p><p>≈\u00a0${pesos(c.usd)}${c.ilus ? `. Ilustra ${esc(c.ilus)}` : ''}</p><span class="marca"></span>${c.ver.length > 1 ? '<p class="me">Me salió la</p>' : ''}<div class="cuales">${c.ver.map((v, i) => `<button class="boton de-${v.id}" type="${i ? 'button' : 'submit'}" data-v="${i}">${i > 1 ? '' : ico(i ? 'brillo' : 'palomita')}${c.ver.length > 1 ? VERSION[v.id][0] : 'Me salió'}</button>`).join('')}</div></div></div>`;
     r.querySelector('.h-img').append(boton(c));
     const o = alta.res.filter(x => x !== c);
     if (o.length) { r.insertAdjacentHTML('beforeend', '<div class="otras"><p>También podría ser</p><div class="tira"></div></div>'); r.querySelector('.tira').append(...o.map(x => boton(x))); }
   }
   const m = r.querySelector('.marca'); m.textContent = marcaTxt; m.classList.toggle('si', !!d.b && !d.n);
 }
-const deHoy = () => cartas.filter(c => de(c).d === hoyEs() && de(c).h > 0).sort((a, b) => de(a).t - de(b).t).flatMap(c => Array(de(c).h).fill(c));
+// «2», o «1 normal y 2 brillosas» cuando hay varias versiones
+const cuantasDe = c => c.ver.length < 2 ? de(c).n : copias(c).map((n, i) => n ? `${n} ${VERSION[c.ver[i].id][n > 1 || i > 1 ? 2 : 1]}` : '').filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' y $1');
+const deHoy = () => cartas.filter(c => de(c).d === hoyEs()).sort((a, b) => de(a).t - de(b).t).flatMap(c => hoyDe(c).flatMap((n, i) => Array(n).fill([c, i]))); // [carta, versión]
 function pintaHoy() {
-  const l = deHoy(), h = $('a-hoy');
+  const l = deHoy(), h = $('a-hoy'), k = l.map(([c, i]) => c.i + '.' + i).join();
   h.hidden = !l.length; if (!l.length) { h.dataset.n = ''; return; }
-  if (h.dataset.n === l.map(c => c.i).join()) return;
-  h.dataset.n = l.map(c => c.i).join();
-  h.innerHTML = `<h3>Hoy ${enSerie() ? 'llevan' : 'llevas'} ${l.length} ${plural(l.length, 'carta', 'cartas')}, ≈ ${pesos(l.reduce((s, c) => s + c.usd, 0))}</h3><div class="tira"></div>${mias.length || !enSerie() ? '<button type="button" class="linea" data-ultima>Deshacer la última</button>' : ''}`;
-  h.querySelector('.tira').append(...l.slice(-14).reverse().map(c => boton(c)));
+  if (h.dataset.n === k) return;
+  h.dataset.n = k;
+  h.innerHTML = `<h3>Hoy ${enSerie() ? 'llevan' : 'llevas'} ${l.length} ${plural(l.length, 'carta', 'cartas')}, ≈\u00a0${pesos(suma(l.map(([c, i]) => c.ver[i].usd)))}</h3><div class="tira"></div>${mias.length || !enSerie() ? '<button type="button" class="linea" data-ultima>Deshacer la última</button>' : ''}`;
+  h.querySelector('.tira').append(...l.slice(-14).reverse().map(([c, i]) => boton(c, i)));
 }
 $('b-alta').onclick = abreAlta;
 $('a-num').oninput = () => { alta.grupo = ''; alta.res = halla($('a-num').value, alta.col); alta.c = alta.res[0] || null; for (const b of $('a-grupos').children) b.setAttribute('aria-pressed', false); pintaHallada(); };
-$('a-col').onclick = e => { const b = e.target.closest('button'); if (!b) return; alta.col = +b.dataset.s; alta.grupo = ''; alta.res = halla($('a-num').value, alta.col); alta.c = alta.res[0] || null; pintaAlta(); $('a-num').focus(); };
+$('a-col').onclick = e => { const b = e.target.closest('button'); if (!b) return; alta.col = +b.dataset.s; alta.grupo = ''; alta.res = halla($('a-num').value, alta.col); alta.c = alta.res[0] || null; pintaAlta(); centra(b); $('a-num').focus(); };
 $('a-grupos').onclick = e => { const b = e.target.closest('button'); if (!b) return; alta.grupo = alta.grupo === b.dataset.g ? '' : b.dataset.g; $('a-num').value = ''; $('a-num').blur(); alta.c = null; alta.res = alta.grupo ? deCol[0].filter(c => c.rareza === alta.grupo) : []; pintaAlta(); };
-$('a-res').onclick = e => { const b = e.target.closest('.ver'); if (!b) return; const c = porClave.get(b.dataset.k); if (c === alta.c) abreVisor(c, [c], b); else { alta.c = c; if (alta.grupo) alta.res = [c]; pintaHallada(); $('alta').scrollTo({ top: 0, behavior: 'smooth' }); } };
-$('a-form').onsubmit = e => {
-  e.preventDefault(); const c = alta.c; if (!c) return;
-  const la = $('a-res').querySelector('.hallada .ver'), deshace = salio(c, de(c).n + 1);
+$('a-res').onclick = e => { const v = e.target.closest('[data-v]'); if (v && +v.dataset.v) { agrega(+v.dataset.v); return; } const b = e.target.closest('.ver'); if (!b) return; const c = porClave.get(b.dataset.k); if (c === alta.c) abreVisor(c, [c], b); else { alta.c = c; if (alta.grupo) alta.res = [c]; pintaHallada(); $('alta').scrollTo({ top: 0, behavior: 'smooth' }); } };
+$('a-form').onsubmit = e => { e.preventDefault(); agrega(0); };
+function agrega(i) {
+  const c = alta.c; if (!c) return;
+  const la = $('a-res').querySelector('.hallada .ver'), deshace = salio(c, i, copias(c)[i] + 1);
   $('a-num').value = ''; alta.grupo = ''; alta.res = []; alta.c = null;
-  if (ESPECIAL.has(c.rareza)) { abreVisor(c, [c], la, true); pintaAlta(); }
-  else { avisa(`Te salió ${c.nom}`, deshace); pintaAlta(); $('a-num').focus(); }
-};
+  if (ESPECIAL.has(c.rareza) || c.ver[i].id === 'm') { abreVisor(c, [c], la, true, i); pintaAlta(); }
+  else { avisa(`Te salió ${conVersion(c, i)}`, deshace); pintaAlta(); $('a-num').focus(); }
+}
 $('a-hoy').onclick = e => {
-  const b = e.target.closest('.ver'); if (b) { const c = porClave.get(b.dataset.k); abreVisor(c, [c], b); return; }
-  if (e.target.closest('[data-ultima]')) { const c = porClave.get(mias[mias.length - 1]) || deHoy().pop(); if (c && de(c).n) { salio(c, de(c).n - 1); avisa(`Quitaste ${c.nom}`); } }
+  const b = e.target.closest('.ver'); if (b) { const c = porClave.get(b.dataset.k); abreVisor(c, [c], b, false, +b.dataset.i || 0); return; }
+  if (e.target.closest('[data-ultima]')) {
+    const m = mias.length ? mias[mias.length - 1].split(' ') : null, [c, i] = m ? [porClave.get(m[0]), +m[1]] : deHoy().pop() || [];
+    if (c && copias(c)[i]) { salio(c, i, copias(c)[i] - 1); avisa(`Quitaste ${conVersion(c, i)}`); }
+  }
 };
 // Al volver de ver la carta, el número queda listo para la siguiente (soltar y tomar el campo hace que sí reciba el teclado)
 $('visor').addEventListener('close', () => { if ($('alta').open) setTimeout(() => { $('a-num').blur(); $('a-num').focus(); }, 60); });
 
 /* ---------- Ajustes, respaldo y lista ---------- */
-$('b-ajustes').onclick = () => { pintaAjustes(); $('ajustes').showModal(); };
+$('b-ajustes').onclick = () => { cierraContador(); pintaAjustes(); $('ajustes').showModal(); };
 function pintaPie() {
-  const l = cartas.filter(c => de(c).n), b = cartas.filter(c => de(c).b);
-  $('j-pie').textContent = `${enSerie() ? 'Llevan' : 'Llevas'} ${l.length} ${plural(l.length, 'carta distinta', 'cartas distintas')} y ${enSerie() ? 'buscan' : 'buscas'} ${b.length}.`;
+  const l = cartas.filter(c => de(c).n), b = cartas.filter(c => de(c).b), n = suma(l.map(c => de(c).n));
+  $('j-pie').textContent = `${enSerie() ? 'Llevan' : 'Llevas'} ${l.length} ${plural(l.length, 'carta distinta', 'cartas distintas')}${n > l.length ? `, ${n} copias en total,` : ''} y ${enSerie() ? 'buscan' : 'buscas'} ${b.length}.`;
 }
 function pintaAjustes() {
   $('j-atenua').checked = ui.atenua;
@@ -496,23 +604,26 @@ $('j-sube').onchange = async e => {
 /* ---------- Exportar para Collectr ---------- */
 // Collectr recibe por correo un CSV como el de la app de TCGplayer y lo carga su equipo. Lo que identifica a cada carta es su número en TCGplayer.
 const COLLECTR = 'import@getcollectr.com';
-const RAREZA_TCG = { c: 'Common', u: 'Uncommon', r: 'Rare', rr: 'Double Rare', ur: 'Ultra Rare', ir: 'Illustration Rare', sir: 'Special Illustration Rare', mhr: 'Mega Hyper Rare', fut: 'Futuristic Rare', rgb: 'RGB Rare', pik: 'Pikachu Rare', cla: 'Classic Collection', ene: 'Futuristic Rare' };
+const RAREZA_TCG = { c: 'Common', u: 'Uncommon', r: 'Rare', rr: 'Double Rare', ur: 'Ultra Rare', ir: 'Illustration Rare', sir: 'Special Illustration Rare', mhr: 'Mega Hyper Rare', fut: 'Futuristic Rare', rgb: 'RGB Rare', pik: 'Pikachu Rare', cla: 'Classic Collection', ene: 'Futuristic Rare', bw: 'Black White Rare', pro: 'Promo' };
 const NOMBRE_TCG = { 716157: 'Metagross (Delta Species)', 716158: 'Genesect EX (Team Plasma)', 716198: 'Gengar (Prime)', 716199: 'Darkrai & Cresselia Legend (Top)', 716200: 'Darkrai & Cresselia Legend (Bottom)', 716202: 'N (Supporter)',
   726550: 'Legendary Pyroduct (Left)', 726722: 'Legendary Pyroduct (Right)', 726551: 'Legendary Summit (Left)', 726721: 'Legendary Summit (Right)', 726786: 'Legendary Trench (Left)', 726552: 'Legendary Trench (Right)',
   693458: 'Bubbly W Energy', 693506: 'Magnetic M Energy', 693527: 'Nitro R Energy', 728057: 'Bubbly W Energy', 728058: 'Growing G Energy', 728059: 'Nitro R Energy' };
 const coleccionTcg = c => c.rareza === 'cla' ? ['ME: 30th Celebration Classic Collection', '30C'] : c.rareza === 'ene' ? ['MEE: Mega Evolution Energies', 'MEE']
-  : [['ME: 30th Celebration', '30C'], ['ME04: Chaos Rising', 'CRI'], ['ME05: Pitch Black', 'PBL'], ['ME06: Delta Reign', 'DLR']][c.set];
-const porExportar = todo => cartas.map(c => [c, Math.max(0, de(c).n - (todo ? 0 : de(c).x || 0))]).filter(([, n]) => n);
+  : [['ME: 30th Celebration', '30C'], ['ME04: Chaos Rising', 'CRI'], ['ME05: Pitch Black', 'PBL'], ['ME06: Delta Reign', 'DLR'], ['SV: Black Bolt', 'BLK'], ['SV: White Flare', 'WHT'], ['ME: Mega Evolution Promo', 'MEP']][c.set];
+const nombreTcg = c => NOMBRE_TCG[c.tcg] || c.nom.replace(/é/g, 'e').replace('♀', ' F') + (c.set === PROMOS ? ' - ' + c.id : '');
+const impresion = (c, i) => c.ver[i].id === 'b' ? 'Reverse Holofoil' : !i && c.set && /^[cu]$/.test(c.rareza) ? 'Normal' : 'Holofoil';
+// Cada renglón: carta, versión y cuántas faltan por mandar
+const porExportar = todo => cartas.flatMap(c => { const ya = porVersion(c, todo ? 0 : de(c).x); return copias(c).map((n, i) => [c, i, Math.max(0, n - ya[i])]); }).filter(([, , n]) => n);
 function csvCollectr(lista) {
   const campo = v => /[",\r\n]/.test(v) ? '"' + String(v).replace(/"/g, '""') + '"' : v;
-  const filas = lista.map(([c, n]) => {
-    const nombre = NOMBRE_TCG[c.tcg] || c.nom.replace(/é/g, 'e').replace('♀', ' F'), [col, clave] = coleccionTcg(c);
-    return [n, nombre, nombre, col, c.num, clave, c.set && /^[cu]$/.test(c.rareza) ? 'Normal' : 'Holofoil', 'Near Mint', 'English', RAREZA_TCG[c.rareza], c.tcg];
+  const filas = lista.map(([c, i, n]) => {
+    const nombre = nombreTcg(c) + ({ p: ' (Poke Ball Pattern)', m: ' (Master Ball Pattern)' }[c.ver[i].id] || ''), [col, clave] = coleccionTcg(c);
+    return [n, nombre, nombre, col, c.set === PROMOS ? c.id : c.num, clave, impresion(c, i), 'Near Mint', 'English', RAREZA_TCG[c.rareza], c.ver[i].tcg];
   });
   return [['Quantity', 'Name', 'Simple Name', 'Set', 'Card Number', 'Set Code', 'Printing', 'Condition', 'Language', 'Rarity', 'Product ID'], ...filas].map(f => f.map(campo).join(',')).join('\r\n') + '\r\n';
 }
 function pintaExporta() {
-  const todo = $('x-todo').checked, lista = porExportar(todo), n = lista.reduce((a, [, k]) => a + k, 0), ya = cartas.some(c => de(c).x);
+  const todo = $('x-todo').checked, lista = porExportar(todo), n = suma(lista.map(l => l[2])), ya = cartas.some(c => de(c).x);
   $('x-otra').hidden = !ya; $('x-crea').disabled = !n;
   $('x-cuantas').textContent = n ? `${n} ${plural(n, 'carta', 'cartas')}${ya && !todo ? plural(n, ' nueva', ' nuevas') : ''} por exportar`
     : ya ? 'Ya se exportaron todas' : 'Primero marca las que ya te salieron';
@@ -523,8 +634,9 @@ $('x-copia').onclick = async () => { try { await navigator.clipboard.writeText(C
 $('x-crea').onclick = async () => {
   const lista = porExportar($('x-todo').checked), nombre = `mis-cartas-collectr-${hoyEs()}.csv`, f = new File([csvCollectr(lista)], nombre, { type: 'text/csv' });
   if (!lista.length || !await comparte({ files: [f] }, () => descarga(f, nombre))) return;
-  for (const [c] of lista) E.cartas[c.k] = { ...de(c), x: de(c).n, t: cuando(c) };
-  guarda(); if (window.nube) nube.sube(...lista.map(([c]) => c.k));
+  const van = [...new Set(lista.map(([c]) => c))];
+  for (const c of van) E.cartas[c.k] = renglon(c, { ...de(c), x: copias(c), t: cuando(c) });
+  guarda(); if (window.nube) nube.sube(...van.map(c => c.k));
   $('x-todo').checked = false; pintaExporta(); avisa(`Archivo listo. Mándalo a ${COLLECTR}`);
 };
 
@@ -542,7 +654,7 @@ function propone() {
   const p = document.createElement('section'); p.className = 'propuesta';
   p.innerHTML = `<p><b>¿Marco ${plural(l.length, 'esta carta', 'estas ' + l.length + ' cartas')} como que ya te ${plural(l.length, 'salió', 'salieron')}?</b> ${esc(l.map(c => `${c.nom} ${c.num}`).join(', '))}.</p><div><button class="boton" type="button">Sí, márcalas</button><button class="linea" type="button">Ahora no</button></div>`;
   const [si, no] = p.querySelectorAll('button');
-  si.onclick = () => { for (const c of l) { E.cartas[c.k] = { ...de(c), n: 1, t: cuando(c) }; } guarda(); if (window.nube) nube.sube(...l.map(c => c.k)); p.remove(); cambiaCol(l[0].set); avisa(plural(l.length, 'Carta marcada', `${l.length} cartas marcadas`)); };
+  si.onclick = () => { for (const c of l) E.cartas[c.k] = renglon(c, { ...de(c), n: 1, t: cuando(c) }); guarda(); if (window.nube) nube.sube(...l.map(c => c.k)); p.remove(); cambiaCol(l[0].set); avisa(plural(l.length, 'Carta marcada', `${l.length} cartas marcadas`)); };
   no.onclick = () => p.remove();
   document.querySelector('.tope').after(p);
 }
@@ -586,16 +698,16 @@ function saluda() { // la primera vez que alguien abre una liga
 }
 // Llega algo de la nube: se junta, se pinta solo lo que cambió y, si es en vivo, se avisa lo que marcó la otra persona
 function recibe(otras, envivo) {
-  const l = limpia(otras), antes = {}; for (const k in l) antes[k] = (E.cartas[k] || {}).n || 0;
+  const l = limpia(otras), antes = {}; for (const k in l) antes[k] = copias(porClave.get(k));
   const nuevas = junta(l); if (!nuevas.length) return l;
   guarda();
   if (nuevas.length > 12) pinta(); else { nuevas.forEach(k => refresca(porClave.get(k))); pintaBanda(); pintaFiltros(); }
   if ($('ajustes').open) pintaPie();
-  const s = envivo ? nuevas.filter(k => E.cartas[k].n > antes[k]) : [];
+  const s = envivo ? nuevas.flatMap(k => { const c = porClave.get(k); return copias(c).flatMap((n, i) => n > antes[k][i] ? [[c, i]] : []); }) : [];
   if (s.length) {
-    const c = porClave.get(s[0]);
-    avisa(s.length > 1 ? `Acaban de salir ${s.length} cartas` : antes[s[0]] ? `Salió repetida: ${c.nom}` : `Acaba de salir ${c.nom}`);
-    for (const k of s) { const e = celdas.get(k); if (e) { e.classList.remove('recien'); void e.offsetWidth; e.classList.add('recien'); } }
+    const [c, i] = s[0];
+    avisa(s.length > 1 ? `Acaban de salir ${s.length} cartas` : antes[c.k][i] ? `Salió repetida: ${conVersion(c, i)}` : `Acaba de salir ${conVersion(c, i)}`);
+    for (const [c] of s) { const e = celdas.get(c.k); if (e) { e.classList.remove('recien'); void e.offsetWidth; e.classList.add('recien'); } }
   }
   return l;
 }
@@ -633,11 +745,10 @@ $('s-cuerpo').onclick = async e => {
 function toma(x) {
   if (!x || x.v !== 1) return;
   const { hoy, ...resto } = x; E = { ...vacio(), ...resto, cartas: limpia(x.cartas) };
-  if (hoy && hoy.dia === hoyEs() && Array.isArray(hoy.lista)) for (const k of hoy.lista) { const d = E.cartas[k]; if (d && d.n) { d.h = (d.d ? d.h : 0) + 1; d.d = hoy.dia; } } // lista del día de la versión anterior
 }
 const guardado = leeLS(LLAVE); toma(guardado);
 { const c = new URLSearchParams(location.search).get('c'); if (esClave(c)) abreSerie(c); else if (enSerie()) abreSerie(claveSerie()); }
-pinta(); pintaGiro(); saluda(); propone(); addEventListener('hashchange', propone);
+pinta(); centra($('tabs').children[ui.col], true); pintaGiro(); saluda(); propone(); addEventListener('hashchange', propone);
 // La copia gemela solo se junta si es de la misma colección; si el navegador borró lo demás, la recupera
 gemela.lee().then(x => {
   if (!x || x.v !== 1) { if (Object.keys(E.cartas).length) gemela.pon(E); return; }

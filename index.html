@@ -7,7 +7,7 @@
 <meta name="description" content="Catálogo personal para buscar cartas, apartar las que quiero y marcar las que ya me salieron.">
 <meta name="robots" content="noindex, nofollow">
 <meta property="og:title" content="Mis cartas Pokémon">
-<meta property="og:description" content="30 aniversario, Chaos Rising, Pitch Black y Delta Reign: las que buscamos y las que ya salieron.">
+<meta property="og:description" content="30 aniversario, Chaos Rising, Pitch Black, Delta Reign, Black Bolt, White Flare y promos: las que buscamos y las que ya salieron.">
 <meta property="og:image" content="https://crissarroyo.github.io/mis-cartas/icono-512.png">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#ffd400">
@@ -19,13 +19,14 @@
 <link rel="apple-touch-icon" href="icono-180.png">
 <link rel="preload" href="letra/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://assets.tcgdex.net">
-<link rel="stylesheet" href="estilos.css?v=7">
+<link rel="stylesheet" href="estilos.css?v=8">
 </head>
-<body data-col="0">
+<body>
 
 <svg hidden width="0" height="0" aria-hidden="true">
   <symbol id="i-estrella" viewBox="0 0 24 24"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5l-5.8 3.1 1.1-6.5L2.6 9.5l6.5-.9z"/></symbol>
   <symbol id="i-palomita" viewBox="0 0 24 24"><path d="M4.5 12.8l5 5L19.5 7"/></symbol>
+  <symbol id="i-brillo" viewBox="0 0 24 24"><path d="M10 3.2l1.9 5.4 5.4 1.9-5.4 1.9L10 17.8l-1.9-5.4-5.4-1.9 5.4-1.9zM18 14.4l1 2.6 2.6 1-2.6 1-1 2.6-1-2.6-2.6-1 2.6-1z"/></symbol>
   <symbol id="i-lupa" viewBox="0 0 24 24"><path d="M10.5 4a6.5 6.5 0 100 13 6.5 6.5 0 000-13zM15.3 15.3L20.5 20.5"/></symbol>
   <symbol id="i-cerrar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="i-izq" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
@@ -60,11 +61,16 @@
 <div class="vacio" id="vacio" hidden></div>
 
 <footer>
-  <p>Precios de mercado de TCGplayer del 25 al 27 de diciembre de 2026, a $19.85 por dólar. Las probabilidades son aproximadas; las de Delta Reign, más, porque salen de menos sobres.</p>
+  <p>Precios de mercado de TCGplayer del 25 al 28 de diciembre de 2026, a $19.85 por dólar. Las probabilidades son aproximadas; las de Delta Reign, Black Bolt y White Flare, más, porque salen de menos sobres.</p>
   <p>Ilustraciones cargadas desde TCGdex y TCGplayer. © Pokémon, Nintendo, Creatures y GAME FREAK. Página personal, sin relación con ellos.</p>
 </footer>
 
 <button class="salio" id="b-alta">Me salió una carta</button>
+
+<section class="contador" id="contador" aria-labelledby="c-nom" hidden>
+  <div class="c-tope"><p><b id="c-nom"></b><span id="c-num"></span></p><button class="redondo" id="c-cierra" aria-label="Cerrar"><svg><use href="#i-cerrar"/></svg></button></div>
+  <div id="c-ver"></div>
+</section>
 
 <dialog id="visor" aria-labelledby="v-nom">
   <div class="v-tope"><span id="v-lugar"></span><button class="redondo" data-cierra aria-label="Cerrar"><svg><use href="#i-cerrar"/></svg></button></div>
@@ -82,6 +88,8 @@
       <button class="boton" id="v-salio" aria-pressed="false"><svg><use href="#i-palomita"/></svg><span>Me salió</span></button>
       <div class="cuenta" id="v-cuenta" hidden><button id="v-menos" aria-label="Quitar una">−</button><b id="v-n" aria-live="polite"></b><button id="v-mas" aria-label="Agregar otra">+</button></div>
     </div>
+    <div id="v-ver" hidden></div>
+    <p id="v-pista"></p>
     <div class="ligas"><a id="v-liga" target="_blank" rel="noopener noreferrer">Precio de hoy en TCGplayer</a><button id="v-giro" hidden>Mover con el celular</button></div>
   </div>
 </dialog>
@@ -104,7 +112,7 @@
   <label class="fila"><span><b>Atenuar las que me faltan</b>Las que ya tienes resaltan, como en una carpeta.</span><input type="checkbox" id="j-atenua"></label>
   <button class="fila" id="j-serie"><span></span></button>
   <button class="fila" id="j-lista"><span><b>Lista de lo que busco</b>En texto, para mandarla por mensaje o llevarla al tianguis.</span></button>
-  <button class="fila" id="j-collectr"><span><b>Exportar para Collectr</b>Un archivo con las que ya te salieron, para mandarlo por correo.</span></button>
+  <button class="fila" id="j-collectr"><span><b>Exportar para Collectr</b>Un archivo con las que ya te salieron, su versión y cuántas, para mandarlo por correo.</span></button>
   <button class="fila" id="j-baja"><span><b>Guardar un respaldo</b>Un archivo con todo lo que has marcado.</span></button>
   <label class="fila"><span><b>Restaurar un respaldo</b>Junta lo del archivo con lo que ya tienes aquí.</span><input type="file" id="j-sube" accept=".json,application/json"></label>
   <p class="pie" id="j-pie"></p>
@@ -119,7 +127,7 @@
   <div class="a-tope"><h2 id="x-tit">Exportar para Collectr</h2><button class="redondo" data-cierra aria-label="Cerrar"><svg><use href="#i-cerrar"/></svg></button></div>
   <section class="nube" aria-live="polite">
     <h3 id="x-cuantas"></h3>
-    <p>Van en inglés, Near Mint y sin reverse holo. Si alguna es distinta, corrígela en Collectr.</p>
+    <p>Van en inglés y Near Mint, con su versión y cuántas tienes. Si alguna es distinta, corrígela en Collectr.</p>
     <button class="boton" type="button" id="x-crea">Crear archivo</button>
   </section>
   <label class="fila" id="x-otra"><span><b>Incluir las que ya exporté</b>Si las mandas otra vez, se pueden duplicar en Collectr.</span><input type="checkbox" id="x-todo"></label>
@@ -132,9 +140,9 @@
 
 <div class="aviso" id="aviso" role="status" hidden><span></span><button hidden>Deshacer</button></div>
 
-<script src="cartas.js?v=7"></script>
-<script src="brillo.js?v=7"></script>
-<script src="app.js?v=7"></script>
-<script src="nube.js?v=7"></script>
+<script src="cartas.js?v=8"></script>
+<script src="brillo.js?v=8"></script>
+<script src="app.js?v=8"></script>
+<script src="nube.js?v=8"></script>
 </body>
 </html>

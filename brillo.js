@@ -1,11 +1,13 @@
 // Brillo holográfico de las cartas.
 // Dibuja solo la luz (fondo negro) en un lienzo que se funde encima de la ilustración con CSS.
 // Cada rareza tiene su propio acabado: ventana, diagonales, grabado, dorado, etc.
-const ACABADO = { nada: 0, confeti: 1, ventana: 2, diagonal: 3, grabado: 4, satin: 5, relieve: 6, oro: 7, cromo: 8, rgb: 9, rayos: 10, clasica: 11, anillos: 12 };
+const ACABADO = { nada: 0, confeti: 1, ventana: 2, diagonal: 3, grabado: 4, satin: 5, relieve: 6, oro: 7, cromo: 8, rgb: 9, rayos: 10, clasica: 11, anillos: 12, reverso: 13 };
 
-function acabadoDe(c) {
+function acabadoDe(c, version) { // version: 0 es la normal; las demás brillan en el marco
+  if (version) return 'reverso';
+  if (c.rareza === 'pro') return / ex$/.test(c.nom) ? 'diagonal' : 'ventana';
   if (c.set === 0 && (c.rareza === 'c' || c.rareza === 'r')) return 'confeti';
-  return { r: 'ventana', rr: 'diagonal', ur: 'grabado', ir: 'satin', sir: 'relieve', mhr: 'oro', fut: 'cromo', rgb: 'rgb', pik: 'rayos', cla: 'clasica', ene: 'anillos' }[c.rareza] || 'nada';
+  return { r: 'ventana', rr: 'diagonal', ur: 'grabado', ir: 'satin', sir: 'relieve', mhr: 'oro', bw: 'cromo', fut: 'cromo', rgb: 'rgb', pik: 'rayos', cla: 'clasica', ene: 'anillos' }[c.rareza] || 'nada';
 }
 
 const VERTICE = `#version 300 es
@@ -136,6 +138,13 @@ void main(){
     float r=length(q-vec2(0.,-.02)), n=fb(q*2.)*.1;
     float aro=smoothstep(.2,1.,.5+.5*sin((r+n)*34.-uT.x*4.-uT.y*3.));
     c=arco(r*2.4+uT.x*.8+uT.y*.6)*(.1+.45*aro)*lim+escarcha(q,26.,.2,4.)*.8;
+  } else if(uK==13){
+    // Brilla todo menos el dibujo: vetas que cruzan el marco y grano que prende por zonas
+    float n=fb(q*1.9+21.), a=dot(q,normalize(vec2(1.,.55)));
+    float vel=smoothstep(.12,1.,.5+.5*sin(a*8.+n*2.4+uT.x*5.+uT.y*3.4));
+    c=arco(a*1.5+n*.6+uT.x*.9+uT.y*.6)*(.24+.66*vel)*(.82+.18*sin((q.x-q.y)*260.))*(.5+.5*foco);
+    c+=escarcha(q,30.,.32,3.6)*.9;
+    c*=1.-.94*ventana();
   }
   // Reflejo de plástico, común a todas
   c+=vec3(1.)*(uK==0?punto*.2+foco*.08:punto*.10+foco*.05)*(.5+.5*inc);
