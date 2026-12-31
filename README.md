@@ -30,6 +30,8 @@ Lo de la nube está en el proyecto `mis-cartas-tcg` de Firebase, con el plan sin
 - `brillo.js`: el brillo y el movimiento 3D.
 - `nube.js`: cuenta de Google y colección compartida.
 
+- `precios/actualiza.mjs`: pone al día precios, dólar y fecha. Corre solo cada día a las 15:07 (CDMX) desde GitHub Actions; también se puede correr a mano en Actions, «Precios del día». Si faltan datos no cambia nada. Una colección nueva necesita su grupo de TCGplayer en `GRUPOS`.
+
 Las ilustraciones se cargan desde TCGdex y TCGplayer; no están copiadas aquí. La letra es Archivo, con licencia OFL (`letra/OFL.txt`).
 
 Página personal, sin relación con Pokémon, Nintendo, Creatures ni GAME FREAK.

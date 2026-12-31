@@ -1,0 +1,28 @@
+name: Precios del día
+on:
+  schedule:
+    - cron: '7 21 * * *' # 15:07 en CDMX; la fuente publica cerca de las 14:00
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency: precios
+jobs:
+  precios:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: node precios/actualiza.mjs
+      - run: node --check app.js && node --check cartas.js
+      - name: Publicar si hubo cambios
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git diff --quiet && echo "Sin cambios" && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qam "Precios del día"
+          git pull -q --rebase
+          git push -q
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent
