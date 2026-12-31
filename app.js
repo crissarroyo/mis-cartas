@@ -4,7 +4,7 @@
 
 // Agregar una colección es sumar un renglón aquí y sus cartas en cartas.js, en el mismo orden.
 // dex: carpeta de las ilustraciones en TCGdex, que no tiene las de las promos. tinta: color de las letras sobre el de la colección.
-// tcg: su nombre y su clave en TCGplayer. uno: en cuántos sobres sale una carta en particular (muestras de TCGplayer).
+// tcg: su nombre y su clave en TCGplayer. jp: es japonesa. uno: en cuántos sobres sale una carta en particular (muestras de TCGplayer).
 const COL = [
   // La RGB sale de un conteo de 4,063 sobres
   { id: '30', nom: '30 aniversario', dex: 'me/30th', den: '/128', color: '#ffd400', tinta: '#191300', tcg: ['ME: 30th Celebration', '30C'], uno: { rr: 57, ir: 91, sir: 205, fut: 240, rgb: 12189, cla: 300, pik: 30, ene: 8 } },
@@ -13,6 +13,8 @@ const COL = [
   { id: 'pbl', nom: 'Pitch Black', dex: 'me/me05', den: '/084', color: '#c8102e', tinta: '#fff', tcg: ['ME05: Pitch Black', 'PBL'], uno: { rr: 48, ur: 217, ir: 100, sir: 480, mhr: 1081 } },
   // Conteo de 2,152 sobres abiertos en YouTube. Solo salieron 3 doradas, así que esa se estima con las tres colecciones anteriores
   { id: 'dlr', nom: 'Delta Reign', dex: 'me/me06', den: '/103', color: '#00805a', tinta: '#fff', tcg: ['ME06: Delta Reign', 'DLR'], uno: { rr: 48, ur: 214, ir: 123, sir: 497, mhr: 1100 } },
+  // La japonesa de Delta Reign. TCGdex todavía no tiene sus ilustraciones y no hay conteo de sobres: van sin carpeta y sin dato
+  { id: 'm6', nom: 'Storm Emeralda', jp: true, dex: '', den: '/076', color: '#3fd6a0', tinta: '#04231a', tcg: ['M6: Storm Emeralda', 'm6'], uno: {} },
   // Poco más de 700 sobres, entre las cartas que trae cada una. No salió ninguna Black White: va sin dato
   { id: 'blk', nom: 'Black Bolt', dex: 'sv/sv10.5b', den: '/086', color: '#2a2d36', tinta: '#fff', tcg: ['SV: Black Bolt', 'BLK'], uno: { rr: 28, ur: 137, ir: 421, sir: 560, p: 262, m: 1401 } },
   { id: 'wht', nom: 'White Flare', dex: 'sv/sv10.5w', den: '/086', color: '#d3dae6', tinta: '#14161a', tcg: ['SV: White Flare', 'WHT'], uno: { rr: 28, ur: 137, ir: 427, sir: 560, p: 262, m: 1401 } },
@@ -627,8 +629,10 @@ $('j-sube').onchange = async e => {
 // Collectr recibe por correo un CSV como el de la app de TCGplayer y lo carga su equipo. Lo que identifica a cada carta es su número en TCGplayer.
 const COLLECTR = 'import@getcollectr.com';
 const RAREZA_TCG = { c: 'Common', u: 'Uncommon', r: 'Rare', rr: 'Double Rare', ur: 'Ultra Rare', ir: 'Illustration Rare', sir: 'Special Illustration Rare', mhr: 'Mega Hyper Rare', fut: 'Futuristic Rare', rgb: 'RGB Rare', pik: 'Pikachu Rare', cla: 'Classic Collection', ene: 'Futuristic Rare', eb: 'Common', bw: 'Black White Rare', pro: 'Promo' };
+const RAREZA_JP = { ir: 'Art Rare', ur: 'Super Rare', sir: 'Special Art Rare', mhr: 'Mega Ultra Rare' }; // allá, las japonesas llevan otro nombre
 const NOMBRE_TCG = { 716157: 'Metagross (Delta Species)', 716158: 'Genesect EX (Team Plasma)', 716198: 'Gengar (Prime)', 716199: 'Darkrai & Cresselia Legend (Top)', 716200: 'Darkrai & Cresselia Legend (Bottom)', 716202: 'N (Supporter)',
   726550: 'Legendary Pyroduct (Left)', 726722: 'Legendary Pyroduct (Right)', 726551: 'Legendary Summit (Left)', 726721: 'Legendary Summit (Right)', 726786: 'Legendary Trench (Left)', 726552: 'Legendary Trench (Right)',
+  709216: 'Delicious Onigiri', 709217: 'Adventuring Lantern', 709250: 'Adventuring Lantern', 709224: 'Legendary Marine Trench', 709225: 'Legendary Marine Trench', 709226: 'Legendary Summit', 709227: 'Legendary Summit', 709228: 'Legendary Lava Tube', 709229: 'Legendary Lava Tube',
   693458: 'Bubbly W Energy', 693506: 'Magnetic M Energy', 693527: 'Nitro R Energy', 728057: 'Bubbly W Energy', 728058: 'Growing G Energy', 728059: 'Nitro R Energy' };
 // Allá, las que no salen en sobres están en sus propios grupos
 const GRUPO_TCG = { c: ['Blister Exclusives', 'BLE'], x: ['Deck Exclusives', 'PR'], a: ['Deck Exclusives', 'PR'], j: ['Jumbo Cards', 'PR'], k: ['ME: Mega Evolution Promo', 'MEP'], s: ['ME: Mega Evolution Promo', 'MEP'], d: ['ME: Mega Evolution Promo', 'MEP'] };
@@ -641,7 +645,7 @@ function coleccionTcg(c, i) {
 const numeroTcg = c => c.set === PROMOS ? c.id : c.set === ENERGIAS ? c.num.slice(4) : c.num;
 function nombreTcg(c, i) {
   const v = c.ver[i]; if (v.enTcg) return v.enTcg;
-  return (NOMBRE_TCG[c.tcg] || c.nom.replace(/é/g, 'e').replace('♀', ' F') + (c.set === PROMOS || c.set === ENERGIAS ? ' - ' + numeroTcg(c) : c.rareza === 'ene' ? ` - ${c.num} (30th Celebration)` : '')) + ({ p: ' (Poke Ball Pattern)', m: ' (Master Ball Pattern)' }[v.id] || '');
+  return (NOMBRE_TCG[c.tcg] || c.nom.replace(/é/g, 'e').replace('♀', ' F') + (c.set === PROMOS || c.set === ENERGIAS ? ' - ' + numeroTcg(c) : c.rareza === 'ene' ? ` - ${c.num} (30th Celebration)` : '')) + (COL[c.set].jp && (c.tipo === 'estadio' || deCol[c.set].some(o => o !== c && o.nom === c.nom)) ? ' - ' + c.num : '') + ({ p: ' (Poke Ball Pattern)', m: ' (Master Ball Pattern)' }[v.id] || '');
 }
 // El nombre de la impresión, como lo tiene TCGplayer. Dos promos que sí brillan están allá como Normal
 const impresion = (c, i) => { const v = c.ver[i], b = c.ver[0].id; return [654598, 713270].includes(v.tcg) || /^[nxf]$/.test(v.id) || (/^[sd]$/.test(v.id) && b === 'n') ? 'Normal' : /^[ro]$/.test(v.id) || (v.id === 'a' && c.set !== ENERGIAS) ? 'Reverse Holofoil' : 'Holofoil'; };
@@ -651,7 +655,7 @@ function csvCollectr(lista) {
   const campo = v => /[",\r\n]/.test(v) ? '"' + String(v).replace(/"/g, '""') + '"' : v;
   const filas = lista.map(([c, i, n]) => {
     const nombre = nombreTcg(c, i), [col, clave] = coleccionTcg(c, i);
-    return [n, nombre, nombre, col, numeroTcg(c), clave, impresion(c, i), 'Near Mint', 'English', RAREZA_TCG[c.rareza], c.ver[i].tcg];
+    return [n, nombre, nombre, col, numeroTcg(c), clave, impresion(c, i), 'Near Mint', COL[c.set].jp ? 'Japanese' : 'English', COL[c.set].jp && RAREZA_JP[c.rareza] || RAREZA_TCG[c.rareza], c.ver[i].tcg];
   });
   return [['Quantity', 'Name', 'Simple Name', 'Set', 'Card Number', 'Set Code', 'Printing', 'Condition', 'Language', 'Rarity', 'Product ID'], ...filas].map(f => f.map(campo).join(',')).join('\r\n') + '\r\n';
 }

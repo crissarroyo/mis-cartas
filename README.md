@@ -1,6 +1,6 @@
 # Mis cartas Pokémon
 
-Catálogo personal de 30 aniversario, Perfect Order, Chaos Rising, Pitch Black, Delta Reign, Black Bolt, White Flare, las promos de Mega Evolución y las energías básicas (1,200 cartas): buscar una carta, apartar las que quieres y marcar las que ya te salieron, en qué versión y cuántas copias tienes.
+Catálogo personal de 30 aniversario, Perfect Order, Chaos Rising, Pitch Black, Delta Reign, Storm Emeralda (la japonesa de Delta Reign), Black Bolt, White Flare, las promos de Mega Evolución y las energías básicas (1,313 cartas): buscar una carta, apartar las que quieres y marcar las que ya te salieron, en qué versión y cuántas copias tienes.
 
 Página: https://crissarroyo.github.io/mis-cartas/
 
