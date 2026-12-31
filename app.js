@@ -38,7 +38,7 @@ const DE_SOBRE = ['r', 'p', 'm']; // las que salen en los sobres y tienen su pro
 const corto = nom => nom.replace(' Pattern', '');
 const TIPO = { planta: 'Planta', fuego: 'Fuego', agua: 'Agua', rayo: 'Rayo', psiquico: 'Psíquico', lucha: 'Lucha', oscuro: 'Oscuridad', metal: 'Metal', dragon: 'Dragón', incoloro: 'Incoloro', hada: 'Hada', partidario: 'Partidario', objeto: 'Objeto', estadio: 'Estadio', herramienta: 'Herramienta', energia: 'Energía especial' };
 const ESPECIAL = new Set(['ur', 'ir', 'sir', 'fut', 'mhr', 'bw', 'rgb', 'cla']);
-const PESO = 20.01; // FIX de Banxico del 30 dic 2026
+const PESO = 19.93; // pesos por dólar; lo pone precios/actualiza.mjs
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));

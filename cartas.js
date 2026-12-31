@@ -2,7 +2,7 @@
 // Cada renglón: colección, clave, número impreso, nombre, nombre en español (si cambia), rareza, tipo, ilustrador, precio en USD, id en TCGplayer,
 // cómo es la carta principal (n Normal, h Holo, c Cosmos Holo) y, si existen, sus demás versiones: [cuál, precio, id propio en TCGplayer, nombre allá].
 // Los nombres de las versiones están en VERSION (app.js). Una versión nueva va siempre al final de la lista: lo marcado se guarda por su lugar.
-// Lista: base abierta TCGdex. Precios de mercado de TCGplayer del 30 dic 2026.
+// Lista: base abierta TCGdex. Precios de mercado de TCGplayer del 30 de diciembre de 2026.
 const CARTAS = [
 [0,"001","001/128","Exeggcute","","c","planta","Nelnal",0.18,716435,"h"],
 [0,"002","002/128","Alolan Exeggutor","Exeggutor de Alola","c","planta","Oswaldo KATO",0.22,716436,"h"],
